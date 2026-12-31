@@ -1,0 +1,14 @@
+// node tests/e2e.mjs <room> [norelay|nodirect] : lobby, start, full solution through both browsers, refresh of each player mid-run, ending.
+import{chromium}from'playwright-core';import path from'node:path';const[room,mode='']=process.argv.slice(2);
+const base='file:///'+path.resolve(process.env.DIST||'dist').replace(/\\/g,'/')+'/play.html#';const code=[...Array(10)].map(()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.random()*31|0]).join('');
+const b=await chromium.launch({channel:'chrome',args:['--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist']});const er=[];process.on('unhandledRejection',e=>{console.log(String(e).slice(0,300),er);process.exit(1)});process.on('uncaughtException',e=>{console.log(String(e).slice(0,300),er);process.exit(1)});
+const mk=async(h,n)=>{const p=await(await b.newContext({viewport:{width:1280,height:720}})).newPage();p.on('pageerror',e=>er.push(n+' '+e.stack.slice(0,400)));p.on('console',m=>m.type()==='error'&&er.push(n+' '+m.text().slice(0,200)));await p.goto(base+h+(mode?'&'+mode+'=1':''));return p};
+const H=await mk(`room=${room}&code=${code}&h=1`,'host'),G=await mk(`code=${code}`,'guest');const T=Date.now();
+const enter=async p=>{await p.click('#go:not([disabled])',{timeout:25000})};const begin=p=>p.click('#begin:not([disabled])',{timeout:60000});
+await enter(G);await enter(H);await begin(H);await begin(G);for(const p of[H,G])await p.waitForFunction('window.__game',null,{timeout:15000});console.log('both in after',Date.now()-T,'ms');
+const sync=()=>Promise.all([H,G].map(p=>p.evaluate(()=>JSON.stringify([__game.session.S.solved,__game.session.S.s]))));const game=(await import(path.resolve('proto/'+(process.env.GAME||room+'-final')+'.mjs').replace(/^/,'file:///').replace(/\\/g,'/'))).default;
+const roles={A:H,B:G};let i=0;for(let g=0;g<30;g++){const S=await H.evaluate(()=>__game.session.S);if(S.done)break;const p=game.stages.find(p=>!S.solved.includes(p.id)&&(p.after||[]).every(a=>S.solved.includes(a)));
+ if(i===2){await G.reload();await enter(G);await begin(G);await G.waitForFunction('window.__game',null,{timeout:15000});console.log('guest refreshed ok')}if(i===4){await H.reload();await enter(H);await begin(H);await H.waitForFunction('window.__game',null,{timeout:15000});await G.waitForTimeout(1500);console.log('host refreshed ok')}
+ for(const[r,c]of p.solution(S.s,S.st[p.id]||{})){await roles[r].evaluate(c=>__game.session.act(c),c);await H.waitForTimeout(350)}
+ try{await Promise.all([H,G].map(q=>q.waitForFunction(id=>__game.session.solved(id),p.id,{timeout:9000})))}catch{console.log('STUCK at',p.id);break}const[a,c]=await sync();if(a!==c)console.log('DESYNC at',p.id);i++}
+const done=await Promise.all([H,G].map(p=>p.evaluate(()=>__game.session.S.done)));await H.waitForTimeout(1500);console.log(room,mode||'any','finished',done,'errors',er.length?er:'none');await b.close();process.exit(done.every(Boolean)&&!er.length?0:1);

@@ -1,0 +1,5 @@
+// Both players refresh in the middle of the chase: the clock must wait for them, keep its value, and run on.
+import{open}from'./floor13lib.mjs';const g=await open({stage:'chase',shots:'shots/floor13/chase'});const{A,B}=g,t=async()=>(await g.S()).st.chase?.t||0;let bad=0;const ok=(n,v)=>{console.log(v?'ok  ':'FAIL',n);if(!v)bad++};
+await A.waitForFunction(()=>__game.session.S.st.chase?.t>6,null,{timeout:150000});
+for(const p of[B,A]){const t0=await t();await p.reload({waitUntil:'domcontentloaded'});await p.click('#go:not([disabled])');await p.click('#begin');await p.waitForFunction('window.__game');await g.showing('chase');const t1=await t();console.log(p.n,'refreshed; clock',t0.toFixed(1),'->',t1.toFixed(1));ok('clock kept',t1>=t0-.01&&t1<89);await A.waitForFunction(x=>__game.session.S.st.chase.t>x+2,t1,{timeout:90000});ok('clock runs on',true)}
+await g.both('refresh');console.log('fps',JSON.stringify(await g.fps()),[...new Set(g.er)].slice(0,5));await Promise.race([g.b.close(),new Promise(r=>setTimeout(r,5000))]);process.exit(bad?1:0)

@@ -1,0 +1,8 @@
+// The last canvas, played once with a real mouse. node tests/carnival-handshake.mjs
+import{open2}from'./carnival-lib.mjs';import*as D from'../proto/carnival-final.mjs';const o=await open2('handshake',{before:'handshake',place:'handshake',seed:5}),{H,G}=o,w=ms=>H.waitForTimeout(ms),P=n=>`shots/carnival/handshake-${n}.png`,two=async n=>{for(const r of'AB')await o.shot(r,P(n+'-'+r))};
+const st=async()=>(await o.S()).st.handshake||{},ok=(c,t)=>{if(!c)throw new Error('FAILED: '+t);console.log('ok',t)};const e=(await o.S()).s.end;console.log(JSON.stringify(e));
+await o.use('B','two lanterns','Hang the two lanterns on the hooks');await w(1500);ok((await st()).on,'lanterns hung');
+const x=(e.x+1)%6,y=(e.y+1)%6;await o.click('A','Slide Cardboard Lefty to the '+D.STA[x]);await w(1500);ok((await st()).A===x+1,'Lefty places first');await o.click('B','Slide Cardboard Righty to the '+D.STB[y]);await w(1700);ok((await st()).n===1,'a wrong flash');await two('play');
+await G.reload();await G.waitForFunction('window.__game?.room.ready',null,{timeout:60000});await w(900);
+const a=await o.at('B','Drag Cardboard Righty along the rail'),b=await o.at('B','Slide Cardboard Righty to the '+D.STB[e.y]);await o.drag('B',a,{x:b.x,y:a.y});await w(300);ok((await st()).B===e.y+1,'Righty drags the cut-out');await o.click('A','Slide Cardboard Lefty to the '+D.STA[e.x]);await w(700);ok((await st()).won,'the shadows shake hands');await Promise.all([H.screenshot({path:P('shake-A')}),G.screenshot({path:P('shake-B')})]);await w(2600);await two('won');
+await o.click('A','Pick up the brass stag',{ms:9000});await o.solved('handshake');ok(true,'solved');await w(300);await o.shot('B',P('out-B'));await o.end();

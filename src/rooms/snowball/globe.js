@@ -1,0 +1,5 @@
+// Door 14, the snow globe. A is Snowball inside it; B is Ginger holding it in both hands, next to its old box.
+import{T}from'./kit.js';import{inGlobe}from'./globe/in.js';import{holding}from'./globe/hold.js';
+export default{id:'globe',env:role=>role==='A'?{bg:'#2a1420',fog:['#4a2a3a',.002],exposure:1.02,hemi:['#a9bfff','#5a5a90',.42],key:{c:'#e2ebff',i:125,p:[-6,13,10],t:[0,1,-1],angle:.72,pen:.7,d:45},rim:{c:'#ffb36a',i:520,p:[12,16,-4],t:[0,8,-22],angle:1,pen:.8,d:60},pts:[{c:'#ffb85a',i:0,d:9,p:[.6,1.6,.2]},{c:'#ffb85a',i:0,d:9,p:[-3.4,2.6,1.6]},{c:'#bcd8ff',i:0,d:6,p:[4.9,4.9,-.2]},{c:'#ffb85a',i:0,d:9,p:[4,2.6,1.6]}]}
+ :{bg:'#1d1018',fog:['#2a1620',.004],exposure:1.02,hemi:['#ffdcb8','#4a3040',.34],key:{c:'#ffd9a6',i:62,p:[3.5,6.5,6],t:[-.3,1,0],angle:.6,pen:.8,d:30},rim:{c:'#9fc0ff',i:42,p:[-6,5,-2],t:[-1,1.4,0],angle:.6,pen:.8,d:24},pts:[{c:'#cfe0ff',i:2.2,d:4.5,p:[-1.35,3.1,1.1]},{c:'#ffb45a',i:5,d:7,p:[4.6,2.8,-1.6]},{c:'#bcd8ff',i:0,d:1.6,p:[0,0,0]},{c:'#ffb45a',i:4,d:7,p:[-4.8,2.2,-1.8]}]},
+ create:ctx=>ctx.role==='A'?inGlobe(ctx):holding(ctx)};

@@ -1,0 +1,14 @@
+// GLASS with a real mouse on both sides: node tests/dolly-glass.mjs [1|2]. 1: spoons taken, a wrong colour, then a wrong pair of deeds. 2: right colours, both refresh, right knock and deed.
+import{from,close}from'./dolly-from.mjs';let bad=0;const ok=(c,m)=>{console.log(c?'ok  ':'FAIL',m);if(!c)bad++};const part=process.argv[2]||'1',T0=Date.now();setTimeout(()=>{throw new Error('too slow')},96000);const G=await from('glass',process.argv[3]?{seed:+process.argv[3]}:{});console.log('open',Date.now()-T0);const{A,B,P}=G;
+const g=(await G.S()).s.glass,D='__game.room.ctx.dbg.glass',CH={clap:'Two little hands',sing:'A songbird',sneeze:'A pepper pot',giggle:'A feather'},N={one:1,two:2,three:3,four:4,five:5};const spoon=c=>`A spoon of ${c} glass`,st=async()=>(await G.S()).st.glass||{};
+const knock=async n=>{for(let i=0;i<n;i++)await G.click(A,'The cupboard doors')};
+await G.wait(500);await G.shot('glass-1-start');for(const p of[A,B])await G.useItem(p,'glass spoons',/little rack/);await G.wait(700);ok((await G.list(A)).filter(o=>/^A spoon/.test(o.label)).length===3,'three spoons stand in the rack');
+if(part==='1'){
+ const wrong=['red','yellow','blue'].find(c=>c!==g.thread[1][0]);await G.click(A,spoon(wrong));await B.waitForFunction(()=>__game.session.S.st.glass?.light?.[1]);ok((await st()).light[1]===wrong,'A shines '+wrong+' on B');await G.wait(1500);await G.shot('glass-2-wrong-light');console.log('B reads:',await B.evaluate(D+'.text()'));
+ await G.click(B,spoon('red'));await G.wait(300);await G.click(B,spoon('yellow'));await G.wait(300);await G.click(B,spoon('blue'));await G.wait(1300);ok((await st()).light[0]==='blue','B changes spoons');
+ const n=g.nums.find(x=>x!==g.n);await knock(N[n]);await G.wait(200);await G.shot('glass-3-knock');await A.waitForFunction(()=>__game.session.S.st.glass.did?.[0],null,{timeout:4000});ok((await st()).did[0]===n,'A knocked '+n);await G.wait(500);await G.click(B,CH[g.deed]);await G.wait(500);await G.shot('glass-4-wrong');ok((await G.S()).log.some(l=>l.kind==='wrong'&&l.stage==='glass')&&!(await G.S()).solved.includes('glass'),'wrong number: not opened')}
+else{
+ await G.click(A,spoon(g.thread[1][0]));await G.click(B,spoon(g.thread[0][0]));await G.wait(1800);const a=await A.evaluate(D+'.text()'),b=await B.evaluate(D+'.text()');ok(a===`children knock ${g.n} times`,'A reads: '+a);ok(b===`${g.deed} when somebody knocks`,'B reads: '+b);await G.shot('glass-5-right');
+ await G.refresh();await G.wait(1800);console.log('refreshed',Date.now()-T0);ok(await A.evaluate(D+'.took&&'+D+'.k>.9'),'refreshed: spoons and light are back');await G.shot('glass-6-refreshed');
+ await G.click(B,CH[g.deed]);await G.wait(900);await G.shot('glass-7-deed');await knock(N[g.n]);await G.solved('glass');await G.wait(60);await G.shot('glass-8-won');await G.showing('turntable');ok((await G.S()).inv.includes('tea cosy'),'tea cosy earned')}
+await close(G,bad,T0);

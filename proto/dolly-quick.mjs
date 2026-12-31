@@ -1,0 +1,10 @@
+// Practice game: only the quick steps of dolly-r6, with one-line stand-ins for what happens in between.
+import full from './dolly-r6.mjs';
+const Q=['glass','sugar','crank','dice','spell','keys'];
+const SKIP={sugar:'(Some time later.) You have a pair of SUGAR TONGS.',crank:'(A moment later.) The second guest is holding a LITTLE CRANK.',dice:'(Some time later.) A toy piano has played a lullaby, and all the lights have gone out.',spell:'(Some time later.) You have ICED BISCUITS, and the tall HOSTESS has come silently down the room to stand at your table. She has a hand on the third chair.',keys:'(Some time later.) The moon has shone on the Hostess. She has no face: only a hollow as wide as two small dolls. Rose and Blanche are the two halves of it, but they are chained to their chairs. She has given you a KEY RING.'};
+const short=(id,v)=>c=>(SKIP[id]?SKIP[id]+'\n':'')+v(c).replace(/ ?\[The plate: \d of 8 pieces found\.\]/,'');
+const intro=(d,o)=>`You are at a small table laid for tea, in a chair too small for you, and you do not remember sitting down. There is no door. Your partner is in the opposite chair, but a towering cake stand hides everything beyond the middle of the cloth. At the far end of the long room, someone very tall is standing with her back to you. A porcelain doll called ${d} sits close beside you; her sister ${o} sits beside your partner. Between you and the way home are six small puzzles.`;
+export default{...full,id:'dolly-quick',title:'Tea with Dolly: six small puzzles',v2:undefined,collect:undefined,
+ roles:{A:{...full.roles.A,intro:intro('Rose','Blanche')},B:{...full.roles.B,intro:intro('Blanche','Rose')}},
+ outro:'The Hostess lifts the two sisters out of your laps, very gently, and turns away to the mirror. Behind her, where there was no door, there is a door.',
+ stages:Q.map((id,i)=>{const p=full.stages.find(x=>x.id===id);return{...p,after:i?[Q[i-1]]:undefined,needs:undefined,gives:undefined,view:{A:short(id,p.view.A),B:short(id,p.view.B)}}})};

@@ -1,0 +1,23 @@
+// The ribbon questions, played with real mouse input by both players: node tests/dolly-face.mjs solve|look|refresh|refresh2|payoff   (each under 100 s)
+import assert from'node:assert';import{openAt,DATA}from'./dolly-words-open.mjs';const mode=process.argv[2]||'solve',G=await openAt('face',{name:'face '+mode,soft:mode==='refresh',st:mode==='refresh2'?{tied:true,i:1}:{},seed:+process.argv[3]||undefined}),{A,B,P,lap}=G,own={A:'Rose',B:'Blanche'},NO={yes:'no',no:'yes'};
+const ear=r=>G.find(P[r],own[r]);const i=async()=>(await G.st()).i||0;
+// hold her half and move up and down (yes) or left and right (no)
+const nod=async(r,a)=>{const o=await ear(r),V=[25,50,10,-30,-50,0,45,60,0,-45,-20,0];await G.path(P[r],o,V.map(q=>a==='yes'?[0,q]:[q,0]),{gap:55})};
+const heard=async(f,what)=>{for(let k=0;k<60;k++){if(f(await G.st()))return;await G.wait(60)}throw new Error('not heard: '+what+' '+JSON.stringify(await G.st()))};
+const tie=async()=>{const p=mode==='refresh'?B:A;await G.item(p,'blue ribbon');const o=await G.find(p,'her hollow face');await G.at(p,o.x,o.y);await G.until(()=>__game.session.st('face').tied);for(const p of[A,B])assert.equal(await p.locator('#tray button[title="blue ribbon"]').count(),0);await ear('A');await ear('B')};
+// free = no animation running, so a nod counts
+const free=()=>G.until(()=>{const h=__game.stage.hot.find(h=>h.label==='her ear');return h&&h.enabled()&&__game.room.ctx.ribbons.showing});
+const s=(await G.S()).s,say=(k,n)=>DATA.hears(s,n,k);console.log('draw calls, fps A B',JSON.stringify(await G.calls()),'ribbon',s.ribbon,'glimpse',s.glimpse);await G.wait(900);
+if(mode==='refresh'){await tie();await free();await nod('A',say(0,0));await heard(x=>x.a?.A===say(0,0),'A waits');const a=await G.st();for(const p of[A]){await G.reload(p);assert.deepEqual(await p.evaluate(()=>__game.session.st('face')),a);lap(p.n+' refreshed with an answer waiting')}await free();await G.wait(500);await G.shot('face-refresh1');await nod('B',say(1,0));await heard(x=>x.i===1,'round 1');await G.end()}
+// the same between two rounds, starting from a saved game with round 1 done
+if(mode==='refresh2'){await free();await G.reload(B);assert.equal((await B.evaluate(()=>__game.session.st('face'))).i,1);await G.wait(900);await G.shot('face-refresh2');lap('B refreshed between rounds');await free();await nod('B',say(1,1));await nod('A',say(0,1));await heard(x=>x.i===2,'round 2');await G.end()}
+await G.shot('face-1-hollow');await tie();await free();await G.wait(700);await G.shot('face-2-ask');lap('tied');
+if(mode==='look'){// look round her, at the card, and at your own side
+ const lean=async(d,n)=>{for(const p of[A,B]){const hs=p===A?1:-1;await G.path(p,{x:640+hs*d/2,y:640},Array.from({length:12},(_,k)=>[-d*hs*(k+1)/12,0]))}await G.wait(1100);if(n)await G.shot(n)};
+ await lean(240,'face-3-own-ear');await lean(-540,'face-4-sisters-ear');await lean(300);await G.wait(300);
+ for(const p of[A,B])await G.click(p,'place card');await G.wait(1500);await G.shot('face-5-card');for(const p of[A,B])await G.click(p,'place card');await G.wait(900);
+ for(const p of[A,B])await p.mouse.move(p===A?1272:8,400);await G.wait(2300);await G.shot('face-6-own-side');const at=[[A,'letter'],[B,'cream jug']];for(const[p,l]of at)await G.click(p,l);await G.wait(1300);await G.shot('face-7-close');for(const[p,l]of at)await G.click(p,l);await G.wait(900);for(const p of[A,B])await p.mouse.move(p===A?100:1180,500);await free();await G.wait(700);lap('looked round');await nod('A',say(0,0));await nod('B',say(1,0));await heard(x=>x.i===1,'round 1');await G.end()}
+// a wrong try: Rose's half is told a lie
+await nod('A',NO[say(0,0)]);await heard(x=>x.a?.A,'A');await G.wait(350);await G.shot('face-8-waiting');await nod('B',say(1,0));await heard(x=>!x.a?.A&&!x.a?.B,'verdict');assert.equal(await i(),0);assert.equal((await G.S()).log.filter(l=>l.kind==='wrong').length,1);await G.wait(500);await G.shot('face-9-flinch');lap('one lie: she flinched');
+for(let n=0;n<3;n++){await free();if(n===2&&mode==='payoff')await G.slow();const o=n%2?'BA':'AB';for(const r of o)await nod(r,say(r==='A'?0:1,n));if(n<2){await heard(x=>x.i===n+1,'round '+(n+1));await G.wait(450);await G.shot('face-a-mended'+(n+1));lap('crack '+(n+1))}}
+await G.until(()=>__game.session.solved('face'));lap('solved');if(mode==='payoff'){for(const[w,k]of[[1500,1],[2600,2],[3800,3],[4600,4],[4600,5]]){await G.wait(w);await G.shot('face-b-payoff'+k)}}else{await G.until(()=>__game.room.showing==='plate'&&!__game.room.busy);await G.wait(1200);await G.shot('face-c-after');assert.ok(await A.evaluate(()=>!!__game.room.ctx.hostess.dolly))}await G.end();

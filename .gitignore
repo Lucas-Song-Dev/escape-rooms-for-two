@@ -1,0 +1,7 @@
+node_modules/
+dist/
+dist-*/
+shots/
+proto/sessions/
+proto/scores/
+.claude/

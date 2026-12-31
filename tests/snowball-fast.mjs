@@ -1,0 +1,4 @@
+// Same as snowball-lib.mjs, for a busy PC: the browser uses the real graphics card instead of the crowded built-in one, and waits are more patient.
+import{chromium}from'playwright-core';const launch=chromium.launch.bind(chromium);
+chromium.launch=async o=>{const b=await launch({...o,args:[...(o.args||[]),'--force_high_performance_gpu','--disable-audio-output']}),nc=b.newContext.bind(b);b.newContext=async x=>{const c=await nc(x),np=c.newPage.bind(c);c.newPage=async()=>{const p=await np();p.setDefaultNavigationTimeout(240000);const w=p.waitForFunction.bind(p);p.waitForFunction=(f,a,q={})=>w(f,a,{...q,timeout:(q.timeout||30000)*12});return p};return c};return b};
+const L=await import('./snowball-lib.mjs');export const open2=(l,o)=>L.open2(l,{...o,limit:900000}),stateBefore=L.stateBefore,game=L.game;

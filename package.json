@@ -1,0 +1,1 @@
+{"name":"two-player-escape-rooms","private":true,"type":"module","scripts":{"check":"node proto/check.mjs"},"dependencies":{"esbuild":"^0.28.2","mqtt":"^5.18.1","peerjs":"^1.5.5","playwright-core":"^1.66.1","three":"^0.188.0"}}

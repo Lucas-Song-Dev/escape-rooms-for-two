@@ -1,0 +1,7 @@
+// Cloth-covered lamp wires. A throw sends a glow down the wire in about a tenth of a second; the whole wire then cools for a moment.
+import{T,K}from'./look.js';
+const VS='varying float u;void main(){u=uv.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',FS='varying float u;uniform float h,k;uniform vec3 c;void main(){float a=step(u,h)*(.35+.65*exp(-(h-u)*5.))*k;gl_FragColor=vec4(c*2.2,a);}';
+export function wire(stage,hub,pts,g,color='#ffb24a'){const P=pts.map(p=>hub.at(...p)),c=new T.CurvePath;for(let i=1;i<P.length;i++)c.add(new T.LineCurve3(P[i-1],P[i]));const n=Math.max(12,Math.round(c.getLength()*9));
+ const bm=K.mat({color:'#241712',roughness:.9,transparent:true}),base=new T.Mesh(new T.TubeGeometry(c,n,.009,6),bm),gm=new T.ShaderMaterial({uniforms:{h:{value:0},k:{value:0},c:{value:new T.Color(color)}},vertexShader:VS,fragmentShader:FS,transparent:true,depthWrite:false,blending:T.AdditiveBlending}),glow=new T.Mesh(new T.TubeGeometry(c,n,.02,6),gm),dot=K.halo(color,.42,[0,0,0],0);for(const o of[base,glow,dot]){o.raycast=()=>{};o.castShadow=false;g.add(o)}glow.visible=false;let run=0;
+ return{fire(sec=.13){const id=++run;glow.visible=true;gm.uniforms.k.value=1;stage.tween(sec,x=>{if(id!==run)return;gm.uniforms.h.value=x*1.02;c.getPoint(Math.min(1,x),dot.position);dot.material.opacity=.9},{e:x=>x}).then(()=>stage.tween(.85,x=>{if(id!==run)return;gm.uniforms.k.value=1-x;dot.material.opacity=.9*(1-x)})).then(()=>{if(id===run)glow.visible=false})},
+  fade(sec){stage.tween(sec,x=>bm.opacity=1-x).then(()=>base.visible=false)}}}

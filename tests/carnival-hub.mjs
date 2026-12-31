@@ -1,0 +1,6 @@
+// The fairground itself. node tests/carnival-hub.mjs [stage that is open] : overview shots, walking with real keys, entering a stall by walking onto its mat.
+import{open2}from'./carnival-lib.mjs';const id=process.argv[2]||'gate',o=await open2('hub',{before:id,place:'hub'}),{H,G}=o;const P=n=>`shots/carnival/hub-${n}.png`;await H.waitForTimeout(1500);
+await G.evaluate(()=>__game.stage.pause(true));await o.shot('A',P(id+'-A'));console.log(JSON.stringify(await o.info('A')));await G.evaluate(()=>__game.stage.pause(true));
+if(process.argv[3]){for(const[n,p,t]of[['over',[-15,9.5,-19],[0,2,0]],['side',[0,2.2,-12.5],[6,2.4,-16]],['east',[10.5,1.8,-2],[17,2.2,2]],['west',[-10.5,1.8,2],[-17,2.2,-4]],['car',[2.5,1.7,12.5],[-1,2.6,0]]]){await H.evaluate(([p,t])=>{__game.room.cam.orbit(p,t).snap();__game.room.me.visible=false},[p,t]);await H.waitForTimeout(500);await o.shot('A',P(n))}}
+else{await H.bringToFront();const n=(await o.S()).solved.length;await H.keyboard.down('w');await H.waitForFunction(id=>__game.room.place===id,id,{timeout:12000}).then(()=>console.log('walked in'),()=>console.log('DID NOT GET IN by walking',n));await H.keyboard.up('w');await H.waitForTimeout(1200);await o.shot('A',P('in'))}
+await o.end();

@@ -1,0 +1,27 @@
+// The crooked lift. A slides three cases between nine floor marks and learns nothing about the lean; B, on the roof, sees it.
+import{lean}from'../../../proto/floor13-final.mjs';import{getLift,CASEH,ROOF,BEAM,BOB,spotPos}from'./lift-set.js';import{makeGauge}from'./lift-gauge.js';
+const NAME=['trunk','hatbox','briefcase'],same=(a,b)=>a[0]===b[0]&&a[1]===b[1];
+const word=([x,y])=>[y<0?'doors':y>0?'mirror':'',x<0?'handrail':x>0?'panel':''].filter(Boolean).join(' ')||'middle';
+export default function create(ctx){const L=getLift(ctx),{T,stage,snd,role,player}=ctx,A=role==='A';let keyed=false,held=-1,busy=false,at=null,regs=[],aimed=null,solvedFx=false,gauge=null,keyT=null,seenAt='';
+ const posOf=S=>S.st.tilt?.at||S.s.at;
+ const place=(i,snap,d=.75)=>{const p=L.casePos(at,i),c=L.cases[i];c.rotation.y=[.12,0,-.35][i];if(snap)c.position.copy(p);else{const from=c.position.clone();stage.tween(d,x=>{c.position.lerpVectors(from,p,x);c.position.y=Math.max(p.y,c.position.y)})}};
+ const settle=snap=>L.cases.forEach((_,i)=>i!==held&&place(i,snap));
+ // the case is pushed at a place where somebody already stands
+ const refused=(i,p)=>{busy=true;const c=L.cases[i],a=c.position.clone(),[x,z]=spotPos(p),b=a.clone().lerp(new T.Vector3(x,0,z),.62);b.y=0;snd.scrape(0,.5);stage.tween(.5,k=>c.position.lerpVectors(a,b,k)).then(()=>{tone0();return stage.after(1.1,()=>{})}).then(()=>{snd.scrape(0,1.2);return stage.tween(1.25,k=>c.position.lerpVectors(b,a,k))}).then(()=>{busy=false;if(!ctx.soft())snd.breath(0,.05)})};
+ const tone0=()=>{snd.tone(80,{d:.18,g:.25,to:55});player.shake(.12)};
+ function put(i,p){held=-1;if(same(at[i],p)){place(i);return snd.sfx.click()}if(same(p,L.pp)){refused(i,p);ctx.act(`put ${NAME[i]} ${word(p)}`);return}snd.scrape(0,.75);stage.after(.6,()=>{snd.groan(0,.14);player.shake(.38)});ctx.act(`put ${NAME[i]} ${word(p)}`)}
+ function key(snap){keyed=true;L.keyG.visible=true;L.lampWant=1;if(!snap){L.keyG.rotation.z=0;stage.tween(.5,k=>L.keyG.rotation.z=k*1.57);snd.latch(.6);L.thump();snd.groan(0,.2);player.shake(.9);L.lampWant=.1;stage.after(.5,()=>L.lampWant=1)}else L.keyG.rotation.z=1.57;L.persons.set('1')}
+ function setupA(){if(!keyed)keyT=ctx.items.target(L.keyhole,{item:'lift key',label:'Key switch',use(){key(false);const q=keyT;stage.after(.4,()=>{q.remove();if(keyT===q)keyT=null})}});
+  L.cases.forEach((c,i)=>regs.push(stage.register(c,{label:()=>held===i?`Put the ${NAME[i]} down`:held>=0?'Put it here':`Push the ${NAME[i]}`,far:3.4,enabled:()=>keyed&&!busy&&!solvedFx,on(){if(held<0){held=i;snd.sfx.click();stage.move(c.position,{y:c.position.y+.05},.15)}else put(held,held===i&&aimed||at[i])}})));
+  L.marks.forEach(o=>regs.push(stage.register(o,{label:()=>held>=0?'Put it here':'',far:3.4,enabled:()=>keyed&&held>=0&&!busy&&!solvedFx,on(){put(held,o.p)}})))}
+ return{group:L.g,linger:6.2,
+  enter(S,fresh){L.pp=S.s.pp;held=-1;busy=solvedFx=false;at=posOf(S).map(q=>[...q]);keyed=!!S.st.tilt?.at;L.level=false;L.doorV=L.doorWant=0;L.gateV=L.gateWant=0;L.fogWant=[0,0];L.pass.forEach(f=>f.visible=false);L.load.set('– –');L.persons.set('1');L.needle.lit=0;L.needle.set(.5);L.keyG.visible=false;L.cases[1].lid.position.y=.24;if(keyed)key(true);else L.lampWant=.22;settle(true);
+   if(A){L.enterCab(0,0,-1.25);player.look(-1.25,-.12);setupA()}else{L.leanWant=[...lean(S.s,at)];L.enterRoof();player.look(0,-.72);gauge??=makeGauge(ctx);gauge.visible=true;gauge.set(L.leanWant);regs.push(stage.register(L.plate,{label:'Notched plate',far:3,on(){const c=L.plate.getWorldPosition(new T.Vector3);player.focus(c.clone().add(new T.Vector3(0,.72,.44)),c.clone().add(new T.Vector3(0,0,.1)))}}))}},
+  leave(){regs.forEach(stage.unregister);regs=[];if(gauge)gauge.visible=false;keyT?.remove();keyT=null;L.marks.forEach(o=>o.m.emissiveIntensity=0)},
+  update(S){if(!L.pp)return;const n=posOf(S);if(JSON.stringify(n)!==JSON.stringify(at)){at=n.map(q=>[...q]);if(!busy)settle(false)}const l=lean(S.s,at);if(!A&&(l[0]!==L.leanWant[0]||l[1]!==L.leanWant[1])){L.leanWant=[...l];gauge?.set(l);L.kick(.55);snd.groan(0,.16);snd.scrape(0,.7);player.shake(.45)}},
+  event(t){if(!A&&/twitches/.test(t)){L.kick(1.1);snd.scrape(0,.5);stage.after(1.6,()=>snd.scrape(0,1.1));player.shake(.3)}return true},
+  // Level at last: the needle clicks, the hatbox opens, and the counter thinks again
+  solved(){solvedFx=true;held=-1;L.level=true;snd.latch();stage.after(.7,()=>{snd.latch();snd.bell()});if(A){stage.after(1.1,()=>{stage.move(L.cases[1].lid.position,{y:.42,x:.1},.5);L.cases[1].lid.rotation.z=-.5});stage.after(2.4,()=>{L.lampWant=.25;snd.latch(-.4);L.persons.set('2')});stage.after(3.2,()=>{L.lampWant=1;L.persons.set('3');snd.bell(-.5);snd.breath(.5,.08)})}else{L.leanWant=[0,0];gauge?.set([0,0]);stage.after(1.5,()=>{snd.thudded?.();snd.sfx.thud();player.shake(.5)});stage.after(3.2,()=>snd.knock(0,3,.22))}},
+  tick(dt,t){L.tick(dt,t);if(gauge?.visible)gauge.point(L.lean,L.swing,t);if(A){aimed=null;const h=held>=0&&stage.hit();for(const o of L.marks){const on=h&&(h.h.obj===o||L.cases.some((c,i)=>i!==held&&h.h.obj===c&&same(at[i],o.p)));if(on)aimed=o.p;o.m.emissiveIntensity=held>=0?(on?1.5:.28+.12*Math.sin(t*3)):0}if(held>=0)L.cases[held].rotation.z=Math.sin(t*6)*.02;else L.cases.forEach(c=>c.rotation.z=0)}
+   else if(L.fingers&&!L.fingers.visible&&(seenAt=(+seenAt||0)+dt)>20){L.fingers.visible=true;L.fingers.scale.setScalar(.001);ctx.whenUnseen(L.fingers,()=>L.fingers.scale.setScalar(1))}},
+  sendPose:()=>({k:keyed?1:0})}}
