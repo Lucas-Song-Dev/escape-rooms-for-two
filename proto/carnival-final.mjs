@@ -124,29 +124,34 @@ function xCmds(s){let p=s.start;return xPath(s).map(m=>{const[side,b]=p.t[m[0]];
 function genX(r){const masks=r.sample([1,2,4,3,5,6],3),two=masks.filter(m=>[3,5,6].includes(m)).length;if(two<1||two>2||(masks[0]^masks[1])===masks[2])return null;
   const[a,b]=r.sample([0,1,2,3,4,5,6,7],2),[c,d]=r.sample([0,1,2,3,4,5,6,7],2);
   const s={masks,start:{t:[['A',a],['B',b]],d:r.shuffle(r.pick([['A','A','B'],['A','B','B']]))},want:{A:c,B:d}};
-  const p=xPath(s);if(!p||p.length<4||p.length>5)return null;const by=xCmds(s).filter(x=>x[0]==='A').length;return by>=2&&p.length-by>=2?s:null}
+  const p=xPath(s);if(!p||p.length<4||p.length>5)return null;if(['012','210'].includes(p.slice(0,3).map(m=>m[1]).join('')))return null; // never simply along the wall
+  const by=xCmds(s).filter(x=>x[0]==='A').length;return by>=2&&p.length-by>=2?s:null}
 const cloak=c=>c.st.p??=structuredClone(c.s.x.start);
 
 // ---------- 6 organ: crank direction x bellows strength moves a singing drum of ten slots; four pictures must come under the needle in order ----------
 const PIC=['TEACUP','CANDLE','MATCHBOX','TOP HAT'];
 const VERSE=['"Hush, little Ringmaster, bathe in your cup..."','"...one birthday candle will light you right up..."','"...sleep in your matchbox, as snug as a pin..."','"...big is the hat, but there\'s room to grow in."'];
 const SULK=['"What is that? Where is that coming from? Turn it OFF," says the tannoy.','"That is PRIVATE," says the tannoy. Its voice has gone up.','The tannoy says nothing at all. Very faintly, something is humming along.'];
+// the song is different every time: song[k] is the picture sung k-th, slot[k] its place on the drum
+const picN=(g,k)=>PIC[g.song[k]],verseN=(g,k)=>VERSE[g.song[k]];
 // state [needle slot, next picture]; move [crank 1|-1, 'gently'|'hard']
 const orgShift=(g,[d,h])=>d*g.sense*g[h],orgGo=g=>([at,k],m)=>{const n=mod(at+orgShift(g,m),10),i=g.slot.indexOf(n);return[n,i<0||i<k?k:i===k?k+1:0]};
 const ORGM=[[1,'gently'],[-1,'gently'],[1,'hard'],[-1,'hard']];
 const orgPath=(g,p)=>bfs(p,()=>ORGM,orgGo(g),q=>q[1]===4);
-function mkOrgan(r){const[gently,hard]=r.pick([[1,3],[1,4],[2,3],[3,4],[2,5]]),slot=r.sample([1,2,3,4,5,6,7,8,9],4),g={gently,hard,sense:r.pick([1,-1]),slot};const p=orgPath(g,[0,0]);return p&&p.length>=6&&p.length<=8&&new Set(p.map(m=>m[1])).size===2&&new Set(p.map(m=>m[0])).size===2?g:null}
+function mkOrgan(r){const[gently,hard]=r.pick([[1,3],[1,4],[2,3],[3,4],[2,5]]),slot=r.sample([1,2,3,4,5,6,7,8,9],4),song=r.shuffle([0,1,2,3]),g={gently,hard,sense:r.pick([1,-1]),slot,song};
+  // the drum never shows the pictures in singing order, whichever way round and wherever one starts reading
+  const ring=[0,1,2,3].sort((a,b)=>slot[a]-slot[b]),k0=ring.indexOf(0),round=[1,2,3].map(i=>ring[(k0+i)%4]).join('');if(round==='123'||round==='321'||['0123','3210'].includes(song.join('')))return null;const p=orgPath(g,[0,0]);return p&&p.length>=6&&p.length<=8&&new Set(p.map(m=>m[1])).size===2&&new Set(p.map(m=>m[0])).size===2?g:null}
 const orgAt=c=>c.st.p??=[0,0];
-const drumT=c=>{const[at,k]=orgAt(c),g=c.s.organ,n=i=>{const j=g.slot.indexOf(mod(at+i,10));return j<0?'-':PIC[j]};return`   under the needle now: ${n(0)==='-'?'nothing':n(0)}\n   to the RIGHT of the needle, 1 slot away, 2 slots, and so on to 9: ${[1,2,3,4,5,6,7,8,9].map(i=>`${i} ${n(i)}`).join(', ')}\n(It is a round drum of ten slots: 9 to the right is also 1 to the left.)`};
-const sungT=c=>{const k=orgAt(c)[1];return k?`Sung so far: ${VERSE.slice(0,k).join(' ')}`:'Nothing has been sung yet.'};
+const drumT=c=>{const[at,k]=orgAt(c),g=c.s.organ,n=i=>{const j=g.slot.indexOf(mod(at+i,10));return j<0?'-':picN(g,j)};return`   under the needle now: ${n(0)==='-'?'nothing':n(0)}\n   to the RIGHT of the needle, 1 slot away, 2 slots, and so on to 9: ${[1,2,3,4,5,6,7,8,9].map(i=>`${i} ${n(i)}`).join(', ')}\n(It is a round drum of ten slots: 9 to the right is also 1 to the left.)`};
+const sungT=c=>{const k=orgAt(c)[1];return k?`Sung so far: ${[...Array(k)].map((_,i)=>verseN(c.s.organ,i)).join(' ')}`:'Nothing has been sung yet.'};
 const play=(a,c)=>{const g=c.s.organ,r=c.role;let p;
   if(r==='A'){const d=/anti|counter|ccw|acw|back/.test(a)?-1:/clock|cw|forw/.test(a)?1:0;if(!d)return'Crank clockwise, or anticlockwise?';p=commit(c,d,`You lean on the crank, ready to turn it ${d>0?'CLOCKWISE':'ANTICLOCKWISE'}.`)}
   else{const h=/hard|strong/.test(a)?'hard':/gent|soft/.test(a)?'gently':null;if(!h)return'Pump the bellows gently, or hard?';p=commit(c,h,`You stand on the bellows, ready to pump ${h.toUpperCase()}.`)}
   if(p.wait)return p.wait;
   const[at,k]=orgAt(c),m=[p.A,p.B],x=orgShift(g,m),n=orgGo(g)([at,k],m),i=g.slot.indexOf(n[0]);c.st.p=n;
-  const did=`Lefty cranks ${p.A>0?'CLOCKWISE':'ANTICLOCKWISE'}, Righty pumps ${p.B.toUpperCase()}. `,see={A:'Behind the pipes the drum rumbles round and stops. ',B:`The drum rolls ${plural(Math.abs(x),'slot')} to the ${x>0?'LEFT':'RIGHT'} and stops. Under the needle: ${i<0?'nothing':'the '+PIC[i]}. `};
-  if(n[1]===4){const t=`A tiny, wobbly voice in the pipes sings the last line: ${VERSE[3]} A silence. The tannoy sniffs. "That is DUST," it says. "I am not CRYING. It is dust with a lot of FEELINGS." The whole organ sighs and swings open like a door. Among the pipes sits a BRASS SWAN, its beak still moving. It was the one singing.`;return c.win(did+see[r]+t,did+see[oth(r)]+t)}
-  const bad=i>k,t=i<0?'The pipes only wheeze.':bad?`The voice in the pipes sings half a line, chokes, and stops. "WRONG!" yelps the tannoy. "That does not come NEXT! ...I mean, I have never heard it before in my life." ${k?'The song has to begin again from the first picture.':'The song has to begin with the first picture.'}`:i<k?'The voice hums that bit again, quietly. It has already been sung.':`A tiny, wobbly voice in the pipes begins to sing: ${VERSE[k]} ${SULK[k]}`;
+  const did=`Lefty cranks ${p.A>0?'CLOCKWISE':'ANTICLOCKWISE'}, Righty pumps ${p.B.toUpperCase()}. `,see={A:'Behind the pipes the drum rumbles round and stops. ',B:`The drum rolls ${plural(Math.abs(x),'slot')} to the ${x>0?'LEFT':'RIGHT'} and stops. Under the needle: ${i<0?'nothing':'the '+picN(g,i)}. `};
+  if(n[1]===4){const t=`A tiny, wobbly voice in the pipes sings the last line: ${verseN(g,3)} A silence. The tannoy sniffs. "That is DUST," it says. "I am not CRYING. It is dust with a lot of FEELINGS." The whole organ sighs and swings open like a door. Among the pipes sits a BRASS SWAN, its beak still moving. It was the one singing.`;return c.win(did+see[r]+t,did+see[oth(r)]+t)}
+  const bad=i>k,t=i<0?'The pipes only wheeze.':bad?`The voice in the pipes sings half a line, chokes, and stops. "WRONG!" yelps the tannoy. "That does not come NEXT! ...I mean, I have never heard it before in my life." ${k?'The song has to begin again from the first picture.':'The song has to begin with the first picture.'}`:i<k?'The voice hums that bit again, quietly. It has already been sung.':`A tiny, wobbly voice in the pipes begins to sing: ${verseN(g,k)} ${SULK[k]}`;
   c.tell(oth(r),did+see[oth(r)]+t);return bad?c.wrong(did+see[r]+t):did+see[r]+t};
 
 // ---------- 7 dice: one giant die, rolled over its edges by two people who see one side each ----------
@@ -157,7 +162,7 @@ const dieMoves=p=>[['A','push'],['A','pull'],['B','push'],['B','pull']].filter((
 const dieDone=(D,p)=>p.x===D.trap[0]&&p.y===D.trap[1]&&p.d.b===D.pegs[0]+D.pegs[1];
 const diePath=(D,p)=>bfs(p,dieMoves,dieMove,q=>dieDone(D,q));
 function mkDice(r){const t=r.int(1,6),w=r.pick([1,2,3,4,5,6].filter(x=>x!==t&&x!==7-t)),s=r.pick([1,2,3,4,5,6].filter(x=>![t,7-t,w,7-w].includes(x))),D={start:{d:{t,b:7-t,w,e:7-w,s,n:7-s},x:r.int(0,2),y:r.int(0,2)},trap:[r.int(0,2),r.int(0,2)],pegs:[r.int(1,3),r.int(1,3)]};
-  if(D.start.x===D.trap[0]&&D.start.y===D.trap[1])return null;const p=diePath(D,D.start);return p&&p.length>=4&&p.length<=6&&p.filter(m=>m[0]==='A').length>=2&&p.filter(m=>m[0]==='B').length>=2?D:null}
+  if(D.start.x===D.trap[0]&&D.start.y===D.trap[1])return null;const p=diePath(D,D.start);return p&&new Set(p.map(m=>m[1])).size===2&&p.length>=4&&p.length<=6&&p.filter(m=>m[0]==='A').length>=2&&p.filter(m=>m[0]==='B').length>=2?D:null}
 const dieAt=c=>c.st.p??=structuredClone(c.s.dice.start);
 const floorT=c=>{const p=dieAt(c),T=c.s.dice.trap;return[2,1,0].map(y=>`   ${y===1?'Lefty >':'       '} `+[0,1,2].map(x=>p.x===x&&p.y===y?(T[0]===x&&T[1]===y?'[D]':' D '):T[0]===x&&T[1]===y?' T ':' . ').join(' ')).join('\n')+'\n                ^ Righty\n   D the die, T the trapdoor, [D] the die on the trapdoor. Walls all round.'};
 const GRUNT=['Something inside says "Oof."','Something inside says "Not AGAIN."','From inside comes a long, wet, disapproving noise.','Something inside slides, thumps, and swears in an old language.','From inside: "Mind the HUMP."'];
@@ -172,9 +177,11 @@ function weave(A,B){const out=[];const go=(i,j,acc)=>{if(i===A.length&&j===B.len
 const hop=(p,w)=>w.x===p?w.y:w.y===p?w.x:p;
 function journeys(A,B){const out=new Set();for(const seq of weave(A,B))for(let s=1;s<6;s++){let p=s,ok=true;const path=[p];for(const w of seq){const q=hop(p,w);if((q!==p)!==w.gasp){ok=false;break}if(q!==p)path.push(q);p=q}if(ok)out.add(path.join(' '))}return[...out]}
 function genCups(r){const all=[];for(let x=1;x<5;x++)for(let y=x+1;y<6;y++)all.push({x,y,gasp:false});const D=r.sample(all,8),A=D.slice(0,4),B=D.slice(4);
-  const start=r.int(1,5);let p=start,i=0,j=0;while(i<4||j<4){const w=i<4&&(j===4||r.next()<.5)?A[i++]:B[j++];const q=hop(p,w);w.gasp=q!==p;p=q}
+  const start=r.int(1,5);let p=start,i=0,j=0,log='';while(i<4||j<4){const up=i<4&&(j===4||r.next()<.5),w=up?A[i++]:B[j++];const q=hop(p,w);w.gasp=q!==p;if(w.gasp)log+=up?'A':'B';p=q}
+  const way=(a,f)=>a.every((v,i)=>!i||f(v,a[i-1]));
   const g=l=>l.filter(w=>w.gasp).length;if(g(A)<2||g(B)<2||g(A)+g(B)>5||g(A)+g(B)<4)return null;
-  const J=journeys(A,B);if(J.length!==1)return null;
+  const J=journeys(A,B);if(J.length!==1)return null;const at=J[0].split(' ').map(Number);
+  if(way(at,(x,y)=>x>y)||way(at,(x,y)=>x<y)||log.replace(/(.)\1+/g,'$1').length<3)return null; // never simply along the table, never one glove's gasps and then the other's
   if(journeys(A.filter(w=>w.gasp),B.filter(w=>w.gasp)).length<2)return null; // the silent swaps must matter
   return{A,B,path:J[0]}}
 const swaps=l=>l.map((w,i)=>`${['First','Second','Third','Last'][i]}, ${w.x} and ${w.y}: ${w.gasp?'the crowd GASPS':'silence'}`).join('. ')+'.';
@@ -193,7 +200,7 @@ function lion(L,[f,t],v){if(talk(v))return[f,(t+(v===L.fwd?1:2))%3];
   if(t!==L.like[v])return[Math.max(0,f-1),t];const n=f+(v===L.big?2:1);return[n>5?1:n,(t+1)%3]}
 const lionPath=L=>bfs([L.f,L.t],()=>['flatter','yawn','brush','tickle'],(p,v)=>lion(L,p,v),p=>p[0]===5);
 function genLion(r){const k=r.sample([0,1,2],2),L={cyc:r.shuffle([0,1,2]),fwd:r.pick(['flatter','yawn']),big:r.pick(['brush','tickle']),like:{brush:k[0],tickle:k[1]},f:r.int(0,1),t:r.int(0,2)};const p=lionPath(L);
-  if(!p||p.length<5||p.length>7||p.filter(talk).length<2||L.cyc[3-k[0]-k[1]]!==0)return null;return{...L,path:p}} // limp always means: leave him alone
+  if(!p||p.length<5||p.length>7||p.filter(talk).length<2||new Set(p.filter(talk)).size+new Set(p.filter(v=>!talk(v))).size<3||L.cyc[3-k[0]-k[1]]!==0)return null;return{...L,path:p}} // limp always means: leave him alone
 const mood=c=>c.st.m??[c.s.lion.f,c.s.lion.t],tailNow=c=>TAIL[c.s.lion.cyc[mood(c)[1]]];
 const lionDo=v=>(a,c)=>{const L=c.s.lion,o=mood(c),n=lion(L,o,v);c.st.m=n;const face=FACE[n[0]],tail=TAIL[L.cyc[n[1]]].toUpperCase();
   if(talk(v)){c.tell('B',`Lefty ${v==='flatter'?'pays the lion a compliment':'yawns hugely at the lion'}. At your end the tail is now ${tail}.`);return`${v==='flatter'?'"What a mane!" you say. "Is it real?"':'You yawn. He tries very hard not to yawn back.'} His face stays exactly ${face}, but there is a rustle in the straw behind him.`}
@@ -205,10 +212,10 @@ const sorry={usage:'apologise   (either of you: the lion goes back to the mood h
 
 // ---------- 10 opposite night ----------
 const OPP={jump:'duck',duck:'jump',spin:'freeze',freeze:'spin',sing:'hush',hush:'sing'},ACTS=Object.keys(OPP);
-function genNight(r){const swap=r.next()<.5,one=x=>x?{hat:1,whip:0}:{hat:0,whip:1},g=[{hat:0,whip:0},one(swap),one(!swap),{...one(r.next()<.5),bell:1},r.next()<.5?{hat:2,whip:1}:{hat:1,whip:2},{...one(r.next()<.5),bell:1}];
+function genNight(r){const G=(hat,whip,bell)=>({hat,whip,bell}),g=[G(0,0),r.pick([G(0,1),G(2,0)]),G(1,1),r.pick([G(1,0,1),G(1,1,1)]),r.pick([G(1,2),G(2,2)]),r.pick([G(0,1,1),G(1,1,1),G(2,1,1)])]; // what he shouts is never what he wants
   let sw=false,prev='';const N=g.map(x=>{if(x.bell)sw=!sw;const act=r.pick(ACTS.filter(a=>a!==prev));prev=act;const to=r.pick(TWO),rev=1+(sw?x.whip:x.hat),pass=sw?x.hat:x.whip;
     return{to,act,hat:x.hat,whip:x.whip,bell:!!x.bell,who:pass%2?oth(to):to,want:rev%2?OPP[act]:act}});
-  return N.filter(x=>x.who==='A').length===3&&N.filter(x=>x.to==='A').length===3?N:null}
+  return N.some(x=>x.who===x.to&&x.want===x.act)||N.filter(x=>x.who===x.to).length<2?null:N.filter(x=>x.who==='A').length===3&&N.filter(x=>x.to==='A').length===3?N:null}
 const times=n=>['not at all','once','twice'][n],cmd=c=>c.s.night[c.st.n??0],dizzy=c=>c.st.n===6;
 const shout=c=>`Command ${(c.st.n??0)+1} of 6. "${WHO[cmd(c).to].toUpperCase()}! ${cmd(c).act.toUpperCase()}!"`;
 const seenBy=(c,r)=>{const x=cmd(c),n=c.st.n??0,b=c.s.night.map((y,i)=>y.bell&&i<=n?i+1:0).filter(Boolean);return r==='A'?`As he shouted it, he tipped his HAT ${times(x.hat)}.`:`As he shouted it, he cracked his WHIP ${times(x.whip)}. His boot has rung the floor BELL ${b.length?'on command '+b.join(' and again on command '):'on no command so far'}.`};
@@ -233,7 +240,8 @@ function mkLock(r){const slip=r.int(0,3),set=[0,0,0,0].map((_,i)=>r.int(1,i===sl
   const keys=[good,co(set),pins,low(co(rev(pins)),3-slip),low(good,3-slip),r.shuffle(good)];
   if(new Set(keys.map(String)).size!==6||keys.some(k=>k.some(t=>t<1||t>4)||fitsN(k,pins)===4))return null;
   const open=[];keys.forEach((k,x)=>{for(let i=0;i<4;i++)if(fitsN(k,pins,i)===4)open.push([x,i])});if(open.length!==1||open[0]+''!==[0,slip]+'')return null;
-  const names=r.shuffle(METAL);return{pins,slip,ring:METAL.map(n=>({n,teeth:keys[names.indexOf(n)]})),good:names[0]}}
+  const names=r.shuffle(METAL);if(!slip||names[0]===METAL[0]||pins.every((v,i)=>!i||v>=pins[i-1])||pins.every((v,i)=>!i||v<=pins[i-1]))return null; // never the first key, the first pin, or a tidy staircase
+  return{pins,slip,ring:METAL.map(n=>({n,teeth:keys[names.indexOf(n)]})),good:names[0]}}
 const pick=(a,c)=>{const L=c.s.lock,r=c.role;let p;
   if(r==='A'){const k=L.ring.find(k=>words(a).includes(k.n));if(!k)return'Which key? '+METAL.join(', ')+'.';p=commit(c,k.n,`You have the ${k.n} key at the keyhole, ready to turn.`)}
   else{const n=num1(a,1,4);if(n==null)return'Which pin? 1 to 4, counting from the one nearest to you.';p=commit(c,n,`You have a finger under pin ${n}, ready to lift it.`)}
@@ -247,7 +255,8 @@ const STA=['boot','anchor','fish','moon','flag','star'],STB=['hat','spoon','crab
 const shad=(e,i,j)=>({ha:e.h[0]*12/e.dA[i],hb:e.h[1]*12/e.dB[j],ra:e.a[0]*12/e.dA[i],rb:e.a[1]*12/e.dB[j]});
 function mkEnd(r){const h=[r.int(1,3),r.int(1,3)],a=[r.int(1,3),r.int(1,3)];if(h[0]===h[1]||a[0]===a[1])return null;const e={h,a,dA:r.shuffle(PACES),dB:r.shuffle(PACES)},level=[];
   for(let i=0;i<6;i++)for(let j=0;j<6;j++){const q=shad(e,i,j);if(q.ha===q.hb)level.push([i,j,q.ra+q.rb])}if(level.length<3)return null;
-  const[x,y,gap]=r.pick(level);return level.filter(p=>p[2]===gap).length===1&&gap>=7&&gap<=36?{...e,x,y,gap}:null}
+  const[x,y,gap]=r.pick(level),sorted=d=>[d,[...d].reverse()].some(d=>d+''===PACES+'');if(!x||!y||x===y||e.dA[x]===1||e.dB[y]===1||sorted(e.dA)||sorted(e.dB))return null; // never the first mark of either row or rail
+  return level.filter(p=>p[2]===gap).length===1&&gap>=7&&gap<=36?{...e,x,y,gap}:null}
 const canvasT=(c,i,j)=>{const e=c.s.end,q=shad(e,i,j),t=q.ra+q.rb;return`Lefty's shadow: hand ${q.ha} squares up, arm reaching ${q.ra} across. Righty's shadow: hand ${q.hb} up, arm reaching ${q.rb} across. The arms cover ${t} squares and the gap is ${e.gap} (${t===e.gap?'exactly right':t<e.gap?`${e.gap-t} short`:`${t-e.gap} too many, they overlap`}), and the hands are ${q.ha===q.hb?'level':'not level'}.`};
 const JEER=['"Ha! You have thaken handth with a tent."','"Wath that a handthake or a flag in dithtreth?"','"My thadow ith ENORMOUTH and ith not laughing. Yeth it ith."','"Do thtop. The canvath ith tickling."'];
 
@@ -257,7 +266,10 @@ const HOP={hare:'The hare sniffs the pole, thumps twice and hops off.',goat:'The
 // up[i], beast[i], plate[i] by pole i (Righty's number i+1). Lefty passes sa, sa-1, sa-2...
 function mkRing(r){const u=[...Array(8)].map(()=>r.int(0,1)),n=u.reduce((a,b)=>a+b),rot=(a,k)=>a.map((_,i)=>a[(i+k)%8]).join(''),v=[...u].reverse();if(n<3||n>5)return null;
   for(let k=0;k<8;k++)if(rot(v,k)===u.join('')||k&&rot(u,k)===u.join(''))return null; // never fits forwards; fits backwards in one way only
-  return{col:r.shuffle(RCOL),beast:r.shuffle(BEASTS),plate:r.shuffle([...'AAAABBBB']),up:u,sa:r.int(0,7)}}
+  const g={col:r.shuffle(RCOL),beast:r.shuffle(BEASTS),plate:r.shuffle([...'AAAABBBB']),up:u,sa:r.int(1,7)};
+  // nobody's beasts, as they stand on the board, may go up in the order the poles pass, or start with the pole in front of you
+  for(const[q,pass]of[['A',k=>mod(g.sa-k,8)],['B',k=>k]]){const walk=[...Array(8)].map((_,k)=>g.beast[pass(k)]),L=g.beast.filter((_,i)=>g.plate[i]!==q).sort(),at=L.map(b=>walk.indexOf(b));if(!at[0]||at.every((v,i)=>!i||v>at[i-1])||at.every((v,i)=>!i||v<at[i-1]))return null}
+  return g}
 const upNow=c=>c.st.up??=[],full=c=>upNow(c).length===8,poleN=(g,r,i)=>r==='A'?`the ${g.col[i]} pole`:`pole ${i+1}`;
 const poleT=(c,r,i)=>{const g=c.s.ring;return`${r==='A'?g.col[i]:'pole '+(i+1)}: ${g.up[i]?'HIGH':'low'}, ${upNow(c).includes(i)?`the ${g.beast[i]} is up and shining`:g.plate[i]===r?`nameplate "${g.beast[i].toUpperCase()}"`:'nameplate on the far side'}`};
 const cargo=(c,r)=>c.s.ring.beast.filter((_,i)=>c.s.ring.plate[i]!==r&&!upNow(c).includes(i)).sort();
@@ -275,8 +287,10 @@ const ride={usage:c=>full(c)&&!c.st[c.role]?'ride   (you leave when you are both
 // ---------- fairness checks, run on every new game: each puzzle solved the long way round, from what the players see ----------
 const fair={
   gate:g=>g.deals.every(d=>new Set(d.words).size===4&&d.words.every((w,t)=>turnT(g.holes,t).map(([y,x])=>d.grid[y][x]).join('')===w)&&[0,1,2,3].filter(t=>(g.bite+t)%4===d.crumbs).join()===String(d.t)),
-  taste:taste=>PROP.flatMap((_,p)=>MANNER.filter((_,m)=>thrill({taste},p,m))).length===1,
-  gal:g=>new Set(Object.values(g.move)).size===4&&g.prog.every(l=>l in g.move)};
+  // one answer, never the first thing on either shelf, never the same place on both shelves
+  taste:taste=>PROP.flatMap((_,p)=>MANNER.filter((_,m)=>thrill({taste},p,m))).length===1&&(([p,m])=>p&&m&&p!==m)(warmAns({taste})),
+  gal:g=>new Set(Object.values(g.move)).size===4&&g.prog.every(l=>l in g.move)
+    &&[[0,2],[2,4]].every(([t,n])=>mod(g.prog.slice(t,t+n).reduce((a,l)=>a+g.move[l],0),12)) /* aiming at where a target stands now is not the answer */};
 const sure=(k,r,f)=>gen(r,q=>{const x=f(q);return fair[k](x)?x:null});
 const INTRO=(me,you,side)=>`Midnight. The dead fairground switched itself on, you both went in for a look, and the tent laced itself shut behind you. It is much bigger inside. A tannoy crackles. "AT LAST! My headliners! LEFTY AND RIGHTY! I am the RINGMASTER, I am forty feet tall, and nobody leaves until I say so!"
 In the middle of the fairground, behind a chained gate, stands the MIDNIGHT CAROUSEL. It goes only one way: OUT. But its eight poles are EMPTY, because the Ringmaster has unscrewed its eight little BRASS BEASTS. By a very old contract he must pay you one whenever an act succeeds. He intends to be difficult about it. Win all eight.
@@ -366,7 +380,7 @@ Three empty FRAMES hang in the wall between you. What goes in one side comes out
  stage({id:'organ',quick:true,after:['cloakroom'],needs:['organ crank'],gives:['brass swan'],note3d:'A house-sized organ breathes as one player treads the bellows and the other winds the crank; the picture drum rolls behind the pipes and a tiny voice really sings each line.',
   tip:{A:'The crank slots into its socket. Now turn it: crank clockwise, or crank anticlockwise.'},
   view:{A:c=>`A dead FAIRGROUND ORGAN as big as a house blocks the passage. Your CRANK fits the socket at the front, but it only turns while Righty, behind the organ, pumps the BELLOWS. So you play it together, one heave at a time.
-Pinned above the crank is a yellowed SONG SHEET. No words, only four little pictures in a row: ${PIC.join(', then ')}. Underneath, in a child's writing: "all of it. in order. or I wont sleep."
+Pinned above the crank is a yellowed SONG SHEET. No words, only four little pictures with arrows between them: ${[0,1,2,3].map(k=>picN(c.s.organ,k)).join(', then ')}. Underneath, in a child's writing: "all of it. in order. or I wont sleep."
 Every heave rolls a picture drum that only Righty can see. A picture under its needle gets sung. ${sungT(c)}${pend(c,'A')}`,
    B:c=>`A dead FAIRGROUND ORGAN as big as a house blocks the passage. You are BEHIND it, standing on the BELLOWS. Lefty, at the front, has the crank, and it only turns while you pump. So you play it together, one heave at a time.
 In front of you is the picture DRUM, with a needle. Whatever picture stops under the needle gets sung:

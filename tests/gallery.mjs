@@ -1,0 +1,11 @@
+// Photographs every stage from both sides in a finished build: node tests/gallery.mjs <dist> <room> [outdir] [stage,stage]. Each picture starts from a saved game at that stage, with no partner connected.
+import{chromium}from'playwright-core';import path from'node:path';import fs from'node:fs';import{pathToFileURL}from'node:url';const u=f=>import(pathToFileURL(path.resolve(f)));
+const[dist,room,out='shots/gallery',only]=process.argv.slice(2);fs.mkdirSync(out,{recursive:true});const game=(await u(`proto/${room}-final.mjs`)).default,{newState,act}=await u('proto/engine.mjs');
+const b=await chromium.launch({channel:'chrome',args:['--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist']});
+const one=async(stage,role)=>{const S=newState(game,7);for(const p of game.stages){if(p.id===stage)break;for(const[r,c]of p.solution(S.s,S.st[p.id]||{}))act(game,S,r,c)}
+ // use the carried item first, where a stage starts that way
+ const sol=game.stages.find(p=>p.id===stage).solution(S.s,S.st[stage]||{});if(room==='carnival'&&/^(use|load|insert|hang) /.test(sol[0][1]))act(game,S,...sol[0]);
+ const c=await b.newContext({viewport:{width:1280,height:720}}),p=await c.newPage(),er=[];p.on('pageerror',e=>er.push(String(e).slice(0,200)));
+ await p.addInitScript(([role,room,S,stage])=>{const k='run-ABCDE-FGHJK-h';if(!localStorage.getItem(k)){localStorage.setItem(k,JSON.stringify({role,room,started:true}));localStorage.setItem(k+'-s',JSON.stringify({S,rev:1,shown:S.events.length}))}for(const q of['cn-place','sb-place'])sessionStorage.setItem(q,stage)},[role,room,S,stage]);
+ try{await p.goto('file:///'+path.resolve(dist).replace(/\\/g,'/')+`/play.html#room=${room}&code=ABCDEFGHJK&h=1&fast=1&norelay=1&nodirect=1`);await p.click('#go',{timeout:30000});await p.click('#begin:not([disabled])',{timeout:60000});await p.waitForTimeout(room==='floor13'?5000:3500);const at=await p.evaluate(()=>__game.room.place??__game.room.showing);await p.screenshot({path:`${out}/${room}-${stage}-${role}.png`});console.log(stage,role,at,er.length?er:'')}catch(e){console.log('FAILED',stage,role,String(e).slice(0,150),er)}await c.close()};
+const jobs=game.stages.filter(s=>!only||only.split(',').includes(s.id)).flatMap(s=>['A','B'].map(r=>[s.id,r]));const work=async()=>{for(let j;j=jobs.shift();)await one(...j)};await Promise.all([work(),work()]);await b.close();

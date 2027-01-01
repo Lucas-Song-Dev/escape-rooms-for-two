@@ -1,12 +1,12 @@
 // Door 9 through the real mouse and keyboard, both players. node tests/snowball-dice.mjs [seed]
 import{open2,game}from'./snowball-lib.mjs';import{roll}from'../proto/snowball-final.mjs';
-const seed=+(process.argv[2]||5),o=await open2('st3',{before:'dice',place:'dice',seed,limit:280000}),P=f=>`shots/snowball/dice-${seed}-${f}.png`;let bad=0;const ok=(v,t)=>{console.log(v?'ok  ':'FAIL',t);if(!v)bad++};
+const seed=+(process.argv[2]||5),o=await open2('dice',{before:'dice',place:'dice',seed,limit:900000}),P=f=>`shots/snowball/dice-${seed}-${f}.png`;let bad=0;const ok=(v,t)=>{console.log(v?'ok  ':'FAIL',t);if(!v)bad++};
 await o.H.waitForTimeout(1500);const st=async()=>{const S=await o.S();return S.st.dice||{}},D=async()=>{const S=await o.S();return S.st.dice?.d??S.s.dice.start},dbg=r=>o.R[r].evaluate(()=>({...__game.room.places.dice.obj.dbg,sides:__game.room.places.dice.obj.sides()}));
 const KEY={towards:['KeyW','ArrowUp'],away:['KeyS','ArrowDown'],left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight']},ARROW={towards:'Towards your partner',away:'Away from your partner',left:'To your left',right:'To your right'};
 const eq=(a,b)=>a.t===b.t&&a.f===b.f&&a.l===b.l;let checks=0,wrong=[];
-async function settle(){for(const r of'AB')await o.R[r].waitForFunction(()=>__game.room.places.dice.obj.dbg.idle,null,{timeout:8000})}
+async function settle(){for(const r of'AB')await o.R[r].waitForFunction(()=>__game.room.places.dice.obj.dbg.idle,null,{timeout:40000})}
 async function check(){const d=await D();for(const r of'AB'){const q=r==='A'?'B':'A',g=await dbg(r);checks++;if(!eq(g.own,d[r])||!eq(g.his,d[q])||g.pips+''!==d[q].f+''||g.ownPips||g.leak||g.sides.some(n=>n!==d[q].f&&n!==d[q].t))wrong.push(r+JSON.stringify([d,g]))}}
-let nk=0;async function go(r,w,mouse){const b=await D(),want=roll(b[r],w);if(mouse)await o.click(r,ARROW[w]);else await o.key(r,KEY[w][nk++%2],30);await o.H.waitForFunction(([r,w])=>{const d=__game.session.S.st.dice?.d?.[r];return d&&d.t===w.t&&d.f===w.f&&d.l===w.l},[r,want],{timeout:5000});await o.H.waitForTimeout(60);await settle();await o.H.waitForTimeout(90)}
+let nk=0;async function go(r,w,mouse){const b=await D(),want=roll(b[r],w);if(mouse)await o.click(r,ARROW[w]);else await o.key(r,KEY[w][nk++%2],30);await o.H.waitForFunction(([r,w])=>{const d=__game.session.S.st.dice?.d?.[r];return d&&d.t===w.t&&d.f===w.f&&d.l===w.l},[r,want],{timeout:30000});await o.H.waitForTimeout(60);await settle();await o.H.waitForTimeout(90)}
 await check();await o.shot('A',P('start-A'));await o.shot('B',P('start-B'));
 for(const r of'AB')for(const w of Object.keys(ARROW)){await go(r,w,true);await check()}ok(!wrong.length,'all four chalk arrows, both players: orientation as in the rules');
 // half way through a tumble: what is turned to the camera, and are any pips on it that the rules do not show

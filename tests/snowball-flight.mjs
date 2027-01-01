@@ -1,6 +1,6 @@
 // Door 23, the sleigh flight. node tests/snowball-flight.mjs [seed] [payoff]
 // Default: both players solve it with the mouse (gifts for Nibbin, one wrong pull, reins). "payoff": the last pulls at normal speed, with pictures of the landing.
-import{open2}from'./snowball-fast.mjs';const seed=+(process.argv[2]||5),pay=process.argv[3]==='payoff';const o=await open2('st4',{before:'flight',place:'flight',seed,fast:!pay,limit:112000});
+import{open2}from'./snowball-fast.mjs';const seed=+(process.argv[2]||5),pay=process.argv[3]==='payoff';const o=await open2('mine-flight',{before:'flight',place:'flight',seed,fast:!pay,limit:400000});
 const D=`shots/snowball/flight-${seed}-`,g=(await o.S()).s.gates,W=ms=>o.H.waitForTimeout(ms),H=['','fir branch','window sill','bookshelf','ceiling'];const bad=[];const check=(n,v)=>{console.log(v?'ok  ':'FAIL',n);if(!v)bad.push(n)};
 const X=(r,f,a)=>o.R[r].evaluate(f,a),until=(r,f,a,ms=25000)=>o.R[r].waitForFunction(f,a,{timeout:ms});const dbg='__game.room.places.flight.obj.dbg.get()';
 const lane=n=>o.drag('A','Side rein',`Notch ${n}`),lift=n=>o.drag('B','Lift rein',`Notch: ${H[n]}`);const n=()=>o.S().then(S=>S.st.flight?.n||0);

@@ -2,7 +2,7 @@
 import{getLift,HALF,display}from'./lift-set.js';
 const TOP=.95,BZ=-1.0,HOLD=1.13,RAD=.056,PROF=1.25;
 export default function create(ctx){const L=getLift(ctx),{T,K,FONT,stage,snd,role,player}=ctx,oth=ctx.oth,V=(x,y,z)=>new T.Vector3(x,y,z),side=r=>r==='A'?-1:1;
- let regs=[],G=null,box=null,coins=null,arms=null,long=null,receipt=null,crown=null,oos=null,breath=null,guest=null,tgt=null,open=false,near=false,done=false,busy=false,gen=0,queue=[],running=false,cur=null,wrongs=0,mine=0,their={c:-1,n:0},P=[],dipT=0;
+ let regs=[],unpoint=null,G=null,box=null,coins=null,arms=null,long=null,receipt=null,crown=null,oos=null,breath=null,guest=null,tgt=null,open=false,near=false,done=false,busy=false,gen=0,queue=[],running=false,cur=null,wrongs=0,mine=0,their={c:-1,n:0},P=[],dipT=0;
  const fare=()=>ctx.S().s.fare,wait=s=>stage.after(s,()=>{});
  const slotP=(r,y=TOP)=>V(side(r)*.13,y,BZ),trayP=(r,i)=>V(side(r)*(.19+.135*(r==='A'?3-i:i)),.945,-.8);
  const clink=()=>{for(const[f,d,v]of[[2093,1.1,.13],[3322,.7,.07],[5217,.35,.035]])snd.tone(f,{d,g:v,type:'triangle'});snd.noise({d:.05,f:5200,g:.1})};
@@ -22,7 +22,7 @@ export default function create(ctx){const L=getLift(ctx),{T,K,FONT,stage,snd,rol
   // payoff props: an arm far too long, a receipt, the crown, the display
   const M=ctx.mats('B');long=new T.Group;long.tube=K.group(K.cyl(.05,.066,.62,M.coat,[0,.31,0],{seg:18}),K.cyl(.036,.05,.5,M.coat,[0,.84,0],{seg:18}),K.cyl(.02,.026,.44,M.skin,[0,1.29,0],{seg:14}));long.hand=new T.Group;long.hand.add(K.ball(.045,M.skin,[0,.03,0],{s:[1,1.25,.42]}));long.f=[-.036,-.012,.012,.036].map(x=>{const p=new T.Group;p.position.set(x,.075,0);p.add(K.mesh(new T.CapsuleGeometry(.0085,.1,4,10),M.skin,[0,.055,0]));const e=new T.Group;e.position.y=.11;e.add(K.mesh(new T.CapsuleGeometry(.0075,.07,4,10),M.skin,[0,.035,0]));p.add(e);p.e=e;long.hand.add(p);return p});long.add(long.tube,long.hand);long.visible=false;G.add(long);
   receipt=K.card(.11,.17,(q,w,h)=>{q.fillStyle='#f3ead0';q.fillRect(0,0,w,h);q.fillStyle='#22130a';q.textAlign='center';q.font=`${FONT.weight} 50px ${FONT.title}`;q.fillText('PAID',w/2,80);q.font=`700 30px ${FONT.body}`;['2 GUESTS','3 CASES','1 NIGHT'].forEach((l,i)=>q.fillText(l,w/2,150+i*52));q.strokeStyle='#a5170f';q.lineWidth=7;q.strokeRect(40,24,w-80,78)},{px:256,emissive:.4});receipt.visible=false;G.add(receipt);
-  crown=ctx.items.build('crown charm');crown.scale.setScalar(.2);crown.position.set(0,TOP+.13,BZ);crown.add(K.halo('#ffcf7a',2.2,[0,0,-.2],.5));crown.visible=false;G.add(crown);
+  crown=ctx.items.build('crown charm');crown.scale.setScalar(.2);crown.position.set(0,TOP+.13,BZ);crown.add(K.halo('#ffcf7a',2.2,[0,0,-.2],.25));crown.visible=false;G.add(crown);
   oos=display(.36,.22,(q,w,h)=>{q.textAlign='center';q.textBaseline='middle';q.font=`700 110px ${FONT.body}`;q.fillText('OUT OF',w/2,h*.3);q.fillText('SERVICE',w/2,h*.7)});oos.set(1);oos.position.set(.99,1.76,-HALF+.033);oos.visible=false;G.add(oos);
   breath=[-.36,.36].map(x=>{const h=K.halo('#a9bcc2',.75,[x,1.42,-HALF-.06],0);h.raycast=()=>{};L.cab.add(h);return h});
   P=L.pass.map((f,i)=>({f,s:i?1:-1,yaw:0,tilt:0,body:0,step:0,wy:0,wt:0,wb:0,ws:0,z0:f.position.z}))}
@@ -59,11 +59,11 @@ export default function create(ctx){const L=getLift(ctx),{T,K,FONT,stage,snd,rol
    L.level=true;L.needle.lit=0;L.needle.set(.5);L.keyG.visible=true;L.load.set('– –');L.persons.set('2');L.lampWant=.42;L.hi(0,1.75,-.7,.9);L.hiClose=.34;L.fogWant=[0,0];L.doorV=L.doorWant=1;L.gateV=L.gateWant=0;L.cases[1].lid.position.set(0,.24,0);L.cases[1].lid.rotation.z=0;L.pile('line');L.pass.forEach(f=>f.visible=true);ctx.quiet=true;
    wrongs=(S.log||[]).filter(l=>l.kind==='wrong'&&l.stage==='fare').length;cur=read(S);rouse(cur.in.length?(wrongs?4:1):wrongs?3:0,true);
    for(const r of['A','B']){release(r);arms[r].visible=false;coins[r].forEach(c=>{c.position.copy(trayP(r,c.i));c.rotation.set(-1.05,0,0);c.visible=r===oth&&!cur.in.some(y=>y[r]===c.n)});if(cur[r])hold(r,cur[r])}
-   L.enterCab(side(role)*.5,.5,0,true);player.look(side(role)*.12,-.12);player.bounds={x0:-1.2,x1:1.2,z0:-.35,z1:1.2};player.speed=1.1;
+   L.enterCab(side(role)*.5,.5,0,true);player.look(side(role)*.12,-.12);player.bounds={x0:-1.2,x1:1.2,z0:-.35,z1:1.2};player.speed=1.1;player.colliders=[{x0:-.2,x1:.2,z0:-.75,z1:.85}];
    if(!guest){guest=ctx.guest(ctx.mats(oth));guest.traverse(o=>o.raycast=()=>{});L.cab.add(guest)}
-   if(cur.in.some(y=>y[role])||cur[role]){open=true;coins[role].forEach(c=>c.visible=c.n===cur[role]||!cur.in.some(y=>y[role]===c.n));reg()}
-   else tgt=ctx.items.target(box,{item:'purse',label:'Fare box',enabled:()=>!open&&!done,use(){view();reg();const q=tgt,k=gen;stage.after(.4,()=>{if(k===gen){q?.remove();tgt=null}})}})},
-  leave(){gen++;regs.forEach(stage.unregister);regs=[];tgt?.remove();tgt=null;if(G)G.visible=false;if(guest)guest.visible=false;breath?.forEach(b=>b.material.opacity=0);L.hiWant=0;L.hiClose=.12;L.passSway=2.4;L.rattle=0;snd.mood(1);P.forEach(p=>{p.f.pose('idle');p.f.look(0,0);p.f.headG.rotation.z=0;p.f.rotation.y=Math.PI;p.f.position.z=p.z0})},
+   if(cur.in.some(y=>y[role])||cur[role]){open=true;ctx.items.spend('purse');coins[role].forEach(c=>c.visible=c.n===cur[role]||!cur.in.some(y=>y[role]===c.n));reg()}
+   else tgt=ctx.items.target(box,{item:'purse',label:'Fare box',verb:'Tip the purse out at the fare box',enabled:()=>!open&&!done,use(){view();reg();const q=tgt,k=gen;stage.after(.4,()=>{if(k===gen){q?.remove();tgt=null}})}})},
+  leave(){gen++;regs.forEach(stage.unregister);regs=[];unpoint?.();unpoint=null;tgt?.remove();tgt=null;if(G)G.visible=false;if(guest)guest.visible=false;breath?.forEach(b=>b.material.opacity=0);L.hiWant=0;L.hiClose=.12;L.passSway=2.4;L.rattle=0;snd.mood(1);P.forEach(p=>{p.f.pose('idle');p.f.look(0,0);p.f.headG.rotation.z=0;p.f.rotation.y=Math.PI;p.f.position.z=p.z0})},
   update(S){if(!cur)return;const n=read(S),last=queue.at(-1)||cur;if(JSON.stringify(n)!==JSON.stringify(last)){queue.push(n);run()}},
   event(){return true},
   solved(){done=true;const g=gen,go=()=>{if(g!==gen)return;if(running||queue.length)return stage.after(.1,go);payoff(g)};stage.after(.1,go)},
@@ -74,4 +74,4 @@ export default function create(ctx){const L=getLift(ctx),{T,K,FONT,stage,snd,rol
    if(crown?.visible)crown.rotation.y+=dt*1.2;
    if(guest){const v=ctx.live;guest.visible=v.seen&&v.stage==='fare';guest.position.set(v.x,0,v.z);guest.rotation.y=v.yaw+Math.PI;guest.look(0,v.pitch);guest.pose(their.n?'idle':v.torch?'hold':'idle');guest.update(dt,t,{speed:v.speed})}}};
  function hover(){const h=stage.hit()?.h.obj;return h&&coins[role].includes(h)?h:null}
- function reg(){regs.push(stage.register(box,{label:'Fare box',far:3,enabled:()=>!near&&!done,on:view}));coins[role].forEach(c=>regs.push(stage.register(c,{label:()=>near?`Hold the ${c.n} over your slot`:'Fare box',far:3,enabled:()=>!done,on:()=>near?choose(c):view()})))}}
+ function reg(){unpoint??=ctx.point(box,{at:[0,TOP+.1,BZ],on:()=>open&&!near&&!done});regs.push(stage.register(box,{label:'Look at the fare box',far:3,enabled:()=>!near&&!done,on:view}));coins[role].forEach(c=>regs.push(stage.register(c,{label:()=>near?`Hold the ${c.n} over your slot`:'Look at the fare box',far:3,enabled:()=>!done,on:()=>near?choose(c):view()})))}}

@@ -1,6 +1,6 @@
 // Rooms 1312 and 1314, mirror images of each other across the wall z = 0. 1312 is at z > 0, 1314 at z < 0; x is shared:
 // window at -x, door at +x. The big mirror is a window into the partner's room, seen only as silhouettes in cold fog.
-import{T,K,PAL,mats,shades,wall,hallDoor,bake,plane,wallpaper}from'./look.js';import{createPortal}from'./portal.js';import{guest,monster}from'./figure.js';
+import{T,K,PAL,mats,shades,wall,hallDoor,bake,plane,wallpaper,mute}from'./look.js';import{createPortal}from'./portal.js';import{guest,monster}from'./figure.js';
 export const ROOM={w:6.2,d:5.6,h:2.9,mirror:{x0:-1.5,x1:.9,y0:1.02,y1:2.38},scratch:{x:1.75,y:1.62},safe:{x:1.75,y:.62},door:{x:3.1,z:2.3},window:{x:-3.1,z:3.6},switches:{x:3.05,y:1.3,z:1.25}};
 export const LAMPS=[{id:'bed',x:2.62,z:5.12,y:1.02,base:.56},{id:'desk',x:-2.55,z:.42,y:1.22,base:.78},{id:'door',x:2.66,z:.45,y:1.62,base:0},{id:'window',x:-2.6,z:5.05,y:1.62,base:0}];
 export const FOLLOW=[{x:1.55,z:4.7,ry:-2.6},{x:-1.75,z:1.15,ry:2.2},{x:2.2,z:1.35,ry:-.9},{x:-1.8,z:4.45,ry:.7}]; // where the thing stands beside each lamp
@@ -17,9 +17,9 @@ export function buildRoom(M,{lights=false}={}){const g=new T.Group,W=ROOM.w,D=RO
  furn.add(K.box(1.35,.05,.62,M.wood,[-2.3,.76,.42]),...[[-2.92,.16],[-1.68,.16],[-2.92,.68],[-1.68,.68]].map(([x,z])=>K.box(.06,.74,.06,M.wood,[x,.37,z])),K.box(1.2,.14,.03,M.trim,[-2.3,.66,.7]),K.box(.46,.05,.44,M.cloth,[-2.15,.46,1.12]),K.box(.46,.55,.05,M.wood,[-2.15,.78,1.34],{r:[.12,0,0]}),...[[-2.34,.94],[-1.96,.94],[-2.34,1.3],[-1.96,1.3]].map(([x,z])=>K.box(.04,.45,.04,M.wood,[x,.22,z])));
  // the house telephone
  const ph=K.group(K.box(.2,.07,.17,M.black,[0,.035,0],{round:.03}),K.cyl(.055,.06,.03,M.brass,[0,.08,.02],{seg:18}),K.box(.25,.035,.045,M.black,[0,.12,-.04],{round:.016}));ph.position.set(-1.98,.785,.4);ph.rotation.y=.3;furn.add(ph);
- const ls=LAMPS.map(L=>{const l=lamp(M,L);furn.add(l);if(lights){const q=new T.PointLight('#ffb066',0,7.5,1.7);q.position.y=L.y-L.base+.02;q.castShadow=true;q.shadow.mapSize.set(512,512);q.shadow.bias=-.004;q.shadow.normalBias=.03;q.shadow.autoUpdate=false;q.shadow.needsUpdate=true;l.add(q);l.light=q;l.halo=K.halo('#ffb066',.95,[0,L.y-L.base,0],0);l.add(l.halo);l.halo.raycast=()=>{}}return l});
+ const ls=LAMPS.map(L=>{const l=lamp(M,L);furn.add(l);if(lights){const q=new T.PointLight('#ffb066',0,7.5,1.7);q.position.y=L.y-L.base+.02;q.castShadow=true;q.shadow.mapSize.set(512,512);q.shadow.bias=-.004;q.shadow.normalBias=.03;q.shadow.autoUpdate=false;q.shadow.needsUpdate=true;l.add(q);l.light=q;l.halo=K.halo('#ffb066',.95,[0,L.y-L.base,0],0);l.add(l.halo);l.halo.raycast=()=>{}}if(L.id==='desk')l.userData.keep=true;return l});
  bake(shell);bake(furn);return Object.assign(g,{shell,furn,lamps:ls,door})}
-export function createHub(ctx){const{stage,role,sgn}=ctx,M=mats(role),group=new T.Group;stage.scene.add(group);const mine=buildRoom(M,{lights:true});mine.scale.z=sgn;group.add(mine);group.add(new T.HemisphereLight('#5c6a86','#2a1c14',.55));
+export function createHub(ctx){const{stage,role,sgn}=ctx,M=mats(role),group=new T.Group;stage.scene.add(group);const mine=buildRoom(M,{lights:true});mine.scale.z=sgn;group.add(mine);mute(mine,{keep:mine.lamps});group.add(new T.HemisphereLight('#5c6a86','#2a1c14',.55));
  const moon=new T.Mesh(new T.PlaneGeometry(1.2,1.5),new T.MeshBasicMaterial({color:'#2d4257'}));moon.position.set(-ROOM.w/2-.35,1.7,3.6*sgn);moon.rotation.y=Math.PI/2;group.add(moon);const blk=new T.Mesh(new T.BoxGeometry(1.4,2.4,1.4),new T.MeshBasicMaterial({color:'#010101',side:T.BackSide}));blk.position.set(ROOM.w/2+.72,1.15,2.3*sgn);group.add(blk);
  // partner's side
  const S=shades('#030406'),ps=new T.Scene,fog='#6d8798';ps.background=new T.Color(fog);ps.fog=new T.Fog(fog,3.2,17);const theirs=buildRoom(S);theirs.scale.z=-sgn;ps.add(theirs);
@@ -41,6 +41,6 @@ export function createHub(ctx){const{stage,role,sgn}=ctx,M=mats(role),group=new 
   setMode(v){H.mode=v;for(const r of[mine,theirs]){r.furn.scale.y=v==='ceiling'?-1:1;r.furn.position.y=v==='ceiling'?ROOM.h:0;}mine.lamps.forEach(l=>l.light.shadow.needsUpdate=true)},
   refreshShadows(){mine.lamps.forEach(l=>l.light.shadow.needsUpdate=true)},
   show(v){group.visible=v;portal.active=v},
-  tick(dt,t){if(!group.visible)return;mine.lamps.forEach((l,i)=>{const w=H.mask>>i&1;l.v??=w;l.v+=(w-l.v)*(1-Math.exp(-dt*14));const q=l.v*H.flick*(.94+.06*Math.sin(t*7+i*4)*Math.sin(t*3.1+i));l.light.intensity=q*7;l.shade.emissiveIntensity=q*2.1;l.halo.material.opacity=q*.33});
+  tick(dt,t){if(!group.visible)return;mine.lamps.forEach((l,i)=>{const w=H.mask>>i&1;l.v??=w;l.v+=(w-l.v)*(1-Math.exp(-dt*14));const q=l.v*H.flick*(.94+.06*Math.sin(t*7+i*4)*Math.sin(t*3.1+i));l.light.intensity=q*5.5;l.shade.emissiveIntensity=q*.6;l.halo.material.opacity=q*.1});
    if(H.showPartner){const L=ctx.live;partner.visible=L.seen;partner.position.set(L.x,0,L.z);partner.rotation.y=L.yaw+Math.PI;partner.look(0,L.pitch);partner.pose(H.partnerPose||(L.crouch?'crouch':L.torch?'hold':'idle'));partner.update(dt,t,{speed:L.speed})}else partner.visible=false;if(thing.visible)thing.update(dt,t)}};
  return H}

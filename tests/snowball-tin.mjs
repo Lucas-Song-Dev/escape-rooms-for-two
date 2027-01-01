@@ -1,10 +1,10 @@
 // The biscuit tin through real mouse input. node tests/snowball-tin.mjs [seed]
 import{open2}from'./snowball-lib.mjs';const seed=+(process.argv[2]||5),D='shots/snowball/tin-',CAN=['red','green','blue','gold'],NAME=['first','second','third','fourth'];
-const o=await open2('st1',{before:'tin',place:'tin',seed,fast:seed!==5}),s=(await o.S()).s,want=s.tin.row.map(c=>s.tin.pic[c]),save=async(n,rs='AB')=>{if(seed===5)for(const r of rs)await o.shot(r,`${D}${n}-${r}.png`)};const st=async()=>(await o.S()).st.tin||{};
+const o=await open2('tin',{limit:900000,before:'tin',place:'tin',seed,fast:seed!==5}),s=(await o.S()).s,want=s.tin.row.map(c=>s.tin.pic[c]),save=async(n,rs='AB')=>{if(seed===5)for(const r of rs)await o.shot(r,`${D}${n}-${r}.png`)};const st=async()=>(await o.S()).st.tin||{};
 await o.H.waitForTimeout(900);await save('1start');
 for(const c of[3,0,2]){await o.click('B',CAN[c]+' candle');for(let n=0;n<20&&(await st()).lit!==c;n++)await o.H.waitForTimeout(100);if((await st()).lit!==c){await save('fail','B');throw new Error('candle '+c+' '+JSON.stringify(await o.list('B'))+JSON.stringify(await o.G.evaluate(()=>{const h=__game.stage.hit();return[h?.h.label,__game.stage.pointer]})))};await o.H.waitForTimeout(seed===5?800:250);await save('2'+CAN[c])}
 // turn a block by dragging, the rest by clicking; first one answer with exactly two right
-const cur=[0,0,0,0],turn=async(i,v)=>{while(cur[i]!==v){await o.click('A',NAME[i]+' picture block');cur[i]=(cur[i]+1)%4}};
+const reel=s.tin.reel,cur=[0,0,0,0],turn=async(i,v)=>{while(reel[i][cur[i]]!==v){await o.click('A',NAME[i]+' picture block');cur[i]=(cur[i]+1)%4}};
 const q=await o.at('A','first picture block');await o.drag('A',{x:q.x,y:q.y},{x:q.x,y:q.y-112});cur[0]=1;await o.H.waitForTimeout(400);
 const bad=[want[0],want[1],want[3],want[2]];for(let i=0;i<4;i++)await turn(i,bad[i]);await o.click('A','heart catch');await o.H.waitForTimeout(500);if(''+(await st()).try!==''+bad)throw new Error('blocks show '+(await st()).try+' not '+bad);await o.H.waitForTimeout(seed===5?900:200);await save('3wrong');
 await turn(2,want[2]);await turn(3,want[3]);await o.H.waitForTimeout(300);await o.click('A','heart catch');for(let n=0;n<30&&!(await st()).open;n++)await o.H.waitForTimeout(100);if(!(await st()).open)throw new Error('not open');await o.H.waitForTimeout(seed===5?2600:700);await save('4open');

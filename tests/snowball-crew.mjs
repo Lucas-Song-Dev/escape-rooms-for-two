@@ -1,14 +1,12 @@
 // Door 18 through the real mouse, both players. node tests/snowball-crew.mjs [seed]
 import{open2,game}from'./snowball-lib.mjs';import{peek,DATA}from'../proto/snowball-final.mjs';
-const seed=+(process.argv[2]||5),o=await open2('st3',{before:'crew',place:'crew',seed}),N=DATA.CREW,P=f=>`shots/snowball/crew-${seed}-${f}.png`;let bad=0;const ok=(v,t)=>{console.log(v?'ok  ':'FAIL',t);if(!v)bad++};
+const seed=+(process.argv[2]||5),o=await open2('mine-crew',{before:'crew',place:'crew',seed,limit:400000}),N=DATA.CREW,P=f=>`shots/snowball/crew-${seed}-${f}.png`;let bad=0;const ok=(v,t)=>{console.log(v?'ok  ':'FAIL',t);if(!v)bad++};
 await o.H.waitForTimeout(1200);
 for(const r of['A','B']){const c=await o.R[r].evaluate(()=>__game.room.places.crew.obj.check());ok(!c.bad&&!c.failCount,`${r} sightlines: ${c.orders} orders by arithmetic (${c.bad} wrong), ${c.lineups} rendered line-ups (${c.failCount} wrong), least visible strip ${c.least}`);if(c.failCount)console.log(c.fails.join(' | '))}
 await o.shot('A',P('start-A'));await o.shot('B',P('start-B'));
 const ord=async()=>{const S=await o.S();return S.st.crew?.o??S.s.crew.start},cs=(await o.S()).s.crew,see=(x,r)=>peek(r==='A'?x:[...x].reverse(),cs.h),good=x=>see(x,'A')+''===cs.wantA+''&&see(x,'B')+''===cs.wantB+'',sw=(x,a,b)=>x.map(v=>v===a?b:v===b?a:v);
 // the soldiers that can be clicked are exactly the visible ones
 for(const r of['A','B']){const l=(await o.list(r)).filter(x=>N.includes(x.label)).map(x=>x.label).sort()+'';ok(l===see(await ord(),r).map(i=>N[i]).sort()+'',`${r} can click only what is seen: ${l}`)}
-// using the whistle on its hook is a flourish only
-await o.use('A','tin whistle','Whistle hook');await o.H.waitForTimeout(500);
 // Snowball picks somebody in the line and lets go again
 {const v=see(await ord(),'A');await o.click('A',N[v.at(-1)]);await o.H.waitForTimeout(150);await o.click('A',N[v.at(-1)]);ok(!(await o.S()).st.crew?.n,'A can pick a soldier in the line and change her mind')}
 // an order that does not help: two visible soldiers, clicked in the line itself

@@ -1,6 +1,8 @@
 // Shared materials, textures and small builders for Floor 13.
-import*as T from'three';import*as K from'../../engine/kit.js';import{FONT}from'../meta.js';
-export{T,K,FONT};
+import*as T from'three';import*as Kit from'../../engine/kit.js';import{FONT}from'../meta.js';import{mute}from'../../engine/interact.js';
+// Halos in this dark place are half as bright as elsewhere, whatever opacity a scene gives them.
+const K={...Kit,halo:(...a)=>{const h=Kit.halo(...a);h.material.color.multiplyScalar(.5);h.raycast=()=>{};return h}};
+export{T,K,FONT,mute};
 export const PAL={A:{wall:'#5a1f22',wall2:'#7c3330',carpet:'#5b1a20',gold:'#a8803c',coat:'#7a2226'},B:{wall:'#1f3b33',wall2:'#33574a',carpet:'#1f3a38',gold:'#a8803c',coat:'#1f4a44'}};
 const memo=new Map,m1=(k,f)=>memo.has(k)?memo.get(k):(memo.set(k,f()),memo.get(k));
 const damp=(g,w,h,r,n=26)=>{for(let i=0;i<n;i++){const x=r()*w,y=r()*h,s=30+r()*150,q=g.createRadialGradient(x,y,0,x,y,s);q.addColorStop(0,`rgba(12,8,4,${.12+r()*.25})`);q.addColorStop(.85,'rgba(20,12,4,.1)');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(x-s,y-s,s*2,s*2)}};

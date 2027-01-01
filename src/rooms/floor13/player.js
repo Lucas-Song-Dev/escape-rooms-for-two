@@ -7,17 +7,24 @@ export function createPlayer(stage,hud){const el=stage.r.domElement,cam=stage.ca
   get yaw(){return yaw},get pitch(){return pit},look(y,q=0){yaw=y;pit=q},set(x,y,z,yw,pt=0){p.set(x,y,z);vel.set(0,0,0);if(yw!=null){yaw=yw;pit=pt}cp.copy(p);cp.y+=P.eye},shake(v){shake=Math.max(shake,v)},roll(v){roll=v},
   get close(){return!!close},
   // Close-up: camera flies to pos p looking at t, mouse cursor is free. Esc, right click or walking keys leave it.
-  focus(pp,tt,{onExit,label='Step back'}={}){close={p:pp.clone(),q:new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(pp,tt,new T.Vector3(0,1,0))),onExit};stage.useCenter(false);hud.walk(false);if(document.pointerLockElement)document.exitPointerLock();back.style.display='block';back.textContent=label},
-  unfocus(){if(!close)return;const f=close.onExit;close=null;stage.useCenter(true);hud.walk(true);back.style.display='none';f?.();P.lock()},
+  focus(pp,tt,{onExit,label='Step back'}={}){close={p:pp.clone(),q:new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(pp,tt,new T.Vector3(0,1,0))),onExit};stage.useCenter(false);hud.walk(false);if(document.pointerLockElement)document.exitPointerLock();back.style.display='block';document.body.classList.add('f13close');back.textContent=label},
+  unfocus(){if(!close)return;const f=close.onExit;close=null;document.body.classList.remove('f13close');stage.useCenter(true);hud.walk(true);back.style.display='none';f?.();P.lock()},
   lock(){if(!close&&P.enabled&&!hud.open&&document.pointerLockElement!==el)try{el.requestPointerLock()?.catch?.(()=>{})}catch{}}};
  const back=document.createElement('button');back.id='f13back';back.style.cssText='position:absolute;left:50%;bottom:112px;transform:translateX(-50%);display:none;background:var(--pane)';back.onclick=()=>P.unfocus();hud.$.stat.parentElement.append(back);
  const typing=()=>/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)&&document.activeElement.type!=='range';
  addEventListener('keydown',e=>{if(typing()||hud.open)return;if(!e.repeat)P.onKey?.(e.code,e);keys[e.code]=true;if(close&&!e.repeat&&/^(KeyW|KeyA|KeyS|KeyD|Escape)$/.test(e.code))P.unfocus()});
  addEventListener('keyup',e=>keys[e.code]=false);const clear=()=>{for(const k in keys)keys[k]=false};addEventListener('blur',clear);
  el.addEventListener('contextmenu',e=>{e.preventDefault();P.unfocus()});
- el.addEventListener('pointerdown',()=>{drag=!!stage.hit()?.h.drag;if(!drag)P.lock()});addEventListener('pointerup',()=>drag=false);
- addEventListener('mousemove',e=>{if(!P.enabled||close||drag||hud.open)return;const locked=document.pointerLockElement===el;if(locked||(e.buttons&1&&e.target===el)){const dx=Math.max(-160,Math.min(160,e.movementX)),dy=Math.max(-160,Math.min(160,e.movementY));yaw-=dx*.0021;pit=T.MathUtils.clamp(pit-dy*.0021,-1.35,1.35)}});
- const free=(x,z)=>{const r=P.radius,b=P.bounds;if(b&&(x<b.x0+r||x>b.x1-r||z<b.z0+r||z>b.z1-r))return false;return!P.colliders.some(c=>(c.on?.()??true)&&x>c.x0-r&&x<c.x1+r&&z>c.z0-r&&z<c.z1+r)};
+ el.addEventListener('pointerdown',()=>{drag=!!stage.hit()?.h.drag;look=!drag;if(!drag)P.lock()});addEventListener('pointerup',()=>drag=look=false);
+ // Locked: the mouse turns you. Not locked: dragging does, even past the edge of the window. Where the browser refuses the lock, plain movement does,
+ // and resting the mouse at the left or right edge keeps turning, so the view can never run out of room.
+ let look=false,ever=false,refused=false,skip=true,mx=-1,my=-1;const note=document.createElement('div');note.style.cssText='position:absolute;left:50%;top:64px;transform:translateX(-50%);background:var(--pane);padding:6px 16px;border-radius:99px;font-size:16px;pointer-events:none;display:none';note.textContent='Click to look around';back.after(note);
+ document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement===el){ever=true;refused=false}skip=true});document.addEventListener('pointerlockerror',()=>{if(!ever)refused=true});document.documentElement.addEventListener('mouseleave',()=>{mx=-1;skip=true});
+ stage.tick(dt=>{const loose=P.enabled&&!close&&!hud.open&&document.pointerLockElement!==el;note.style.display=loose&&!refused&&!look?'block':'none';if(!loose||!refused||mx<0||drag||look||my<56||my>innerHeight-110)return;const e=innerWidth*.07,k=mx<e?1-mx/e:mx>innerWidth-e?-(1-(innerWidth-mx)/e):0;yaw+=k*1.7*dt});
+ addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;if(skip){skip=false;if(document.pointerLockElement!==el&&!look)return}if(!P.enabled||close||drag||hud.open)return;const locked=document.pointerLockElement===el;if(locked||look||refused&&e.target===el){const dx=Math.max(-160,Math.min(160,e.movementX)),dy=Math.max(-160,Math.min(160,e.movementY));yaw-=dx*.0021;pit=T.MathUtils.clamp(pit-dy*.0021,-1.35,1.35)}});
+ // How deep (x,z) is inside something solid. You may always move to a spot that is no deeper than where you are, so nothing can trap you.
+ const deep=(x,z)=>{const r=P.radius,b=P.bounds;let d=b?Math.max(0,b.x0+r-x,x-b.x1+r,b.z0+r-z,z-b.z1+r):0;for(const c of P.colliders)if(c.on?.()??true)d=Math.max(d,Math.min(x-c.x0+r,c.x1+r-x,z-c.z0+r,c.z1+r-z));return d};
+ const free=(x,z)=>{const d=deep(x,z);return d<=0||d<=deep(p.x,p.z)};
  // --- torch
  const tg=new T.Group;stage.scene.add(tg);const L=new T.SpotLight('#ffe6bd',40,18,.46,.55,1.35);L.castShadow=true;L.shadow.mapSize.set(1024,1024);L.shadow.camera.near=.12;L.shadow.bias=-.0012;L.shadow.normalBias=.02;L.target.position.set(0,0,-1);tg.add(L,L.target);
  const beam=K.beam({len:7,r:3.1,color:'#ffdca6',opacity:.05});beam.material.fragmentShader=beam.material.fragmentShader.replace('pow(1.-y,1.4)','pow(clamp(1.-y,0.,1.),1.4)');beam.rotation.x=Math.PI/2;beam.raycast=()=>{};tg.add(beam);

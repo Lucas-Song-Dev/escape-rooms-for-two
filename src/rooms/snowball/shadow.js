@@ -7,7 +7,7 @@ const ENV={A:{bg:'#16265c',fog:['#22397c',.008],exposure:1,hemi:['#9fbcff','#5a4
 export default{id:'shadow',env:role=>ENV[role],create(ctx){const A=ctx.role==='A',V=A?door(ctx):village(ctx);let snoreT=2,first=true,seen=-9;
  const api={group:V.group,pal:false,me:true,
   update(S,live){V.update(S,live)},
-  enter(){const me=ctx.me;if(A){me.position.set(-1.6,-3.4,2.75);me.rotation.y=.35;ctx.cam.orbit([0,.12,12.2],[0,.12,0],{fov:45,yaw:.1,pitch:.06,par:.7}).snap();if(first&&!V.out)ctx.say('Hang your little lamp in the doorway, then carry it around.',6)}
+  enter(){const me=ctx.me;if(A){me.position.set(-1.6,-3.4,2.75);me.rotation.y=.35;ctx.cam.orbit([0,-.2,12.2],[0,-.2,0],{fov:45,yaw:.1,pitch:.06,par:.7}).snap();if(first&&ctx.st().h==null)ctx.say('Drag your lamp to any hook around the door, or click a hook.',6)}
    else{const s=ctx.s,k=Math.min(s.shade.length-1,ctx.st().k||0),d=s.shade[k][0]+3;const a=d*Math.PI/4;me.position.set(Math.sin(a)*3.9,0,-Math.cos(a)*3.9);
     // look across the square, past the tower, at whoever needs shade
     const t=spotOf(...s.shade[k]),yaw=Math.atan2(me.position.x-t[0],me.position.z-t[1]);me.rotation.y=yaw+Math.PI;ctx.walk.start(me,{speed:3,bounds:[-12,12,-12,12],colliders:[{x:0,z:0,r:.95},...V.cols]});// turn a little further when the clock tower would stand right in front of him
@@ -21,7 +21,7 @@ export default{id:'shadow',env:role=>ENV[role],create(ctx){const A=ctx.role==='A
    else{const st=ctx.st();if(V.fed&&!ctx.partner.here&&t-seen>1.2){V.fed=false;if(st.h!=null)V.feed({a:st.h,l:st.l,m:1})}
     const me=ctx.me,w=V.target().parent?V.target().getWorldPosition(new T.Vector3):null;if(w&&!V.still){const y=Math.atan2(w.x-me.position.x,w.z-me.position.z)-me.rotation.y;me.look(Math.atan2(Math.sin(y),Math.cos(y))*.7,0)}}V.tick(dt,t)},
   onLand(){},
-  solved(live){const S=ctx.sec;if(A){V.finish();musicBox([72,76,79,84,79,76,72],{tempo:.34,g:.07});setTimeout(()=>{const g=ctx.ginger;V.free=true;V.group.add(g);g.scale.setScalar(1);g.position.set(0,-.95,.5);g.hop(1.6);g.mood('proud');
+  solved(live){const S=ctx.sec;if(A){V.finish();musicBox([72,76,79,84,79,76,72],{tempo:.34,g:.07});setTimeout(()=>{if(ctx.place()!=='shadow')return;const g=ctx.ginger;V.free=true;V.group.add(g);g.scale.setScalar(1);g.position.set(0,-.95,.5);g.hop(1.6);g.mood('proud');
      const mg=ctx.items.model('magnifying glass'),ck=ctx.items.model('tiny clock');mg.position.set(-.42,1.15,.25);ck.position.set(.42,1.12,.25);mg.scale.setScalar(.8);ck.scale.setScalar(.6);g.add(mg,ck);const x0=ctx.me.position.x,y0=ctx.me.position.y;
      ctx.stage.tween(S(1.3),(e,x)=>{g.position.set(1.5*e,-.95+(-2.45)*x*x+Math.sin(x*Math.PI)*1.2,.5+2.2*e);g.rotation.y=-.35*e}).then(()=>{g.wave();ctx.me.hop(1.6);ctx.me.wave();ctx.me.mood('proud');sfx.pick()});ctx.me.rotation.y=.8;ctx.stage.tween(S(1),e=>{ctx.me.position.x=x0+(-.6-x0)*e;ctx.me.position.y=y0+(Math.abs(Math.sin(e*9))*.2)*(1-e)});setTimeout(()=>{if(g.parent===V.group)g.remove(mg,ck);else g.remove(mg,ck)},S(6)*1000)},S(1.3)*1000);return 7}
    V.sleepAll();musicBox([72,76,79,84,79,76,72,67,72],{tempo:.36,g:.08});for(let i=0;i<4;i++)setTimeout(()=>sfx.bell(392,.12),i*S(.9)*1000);const me=ctx.me;ctx.walk.stop();me.position.set(1.5,0,1.7);
