@@ -97,4 +97,4 @@ export function flame(w=.2,h=.4,{hot='#fff0b0',cool='#ff7a1e'}={}){const o=K.mes
 // Rounded blanket of snow for ledges, roofs, sills
 export const snowCap=(w,d,h=.12,p=[0,0,0],r)=>{const q=new K.RoundedBoxGeometry(w,h,d,5,Math.min(h*.49,d*.45));const a=q.attributes.position,rr=K.rand(((w*97+d*31)|0)+3),ph=rr()*6;for(let i=0;i<a.count;i++){const x=a.getX(i);a.setY(i,a.getY(i)*(1+.3*Math.sin(x*3.1+ph)+.15*Math.sin(x*7+ph*2)))}q.computeVertexNormals();return K.mesh(q,m('snow',C.snow),p,{r})};
 // Soft pulsing outline-glow for the thing that matters now. .on = bool, .update(t)
-export function aura(size=1,color='#ffce6a',p=[0,0,0]){const s=K.halo(color,size,p,0);s.on=true;s.raycast=()=>{};s.userData.ghost=true;let v=0;s.update=t=>{v+=((s.on?1:0)-v)*.08;s.material.opacity=v*(.42+.18*Math.sin(t*3.2));s.visible=v>.02};return s}
+export function aura(size=1,color='#ffce6a',p=[0,0,0]){const s=K.halo(color,size,p,0);s.on=true;s.raycast=()=>{};s.userData.ghost=true;let v=0;s.update=t=>{v+=((s.on?1:0)-v)*.08;s.material.opacity=v*(.14+.05*Math.sin(t*3.2));s.visible=v>.02};return s}

@@ -25,7 +25,7 @@ ctx: {T,K,C,m,stage,scene,hud,session,role,me(0|1),hs,s(setup values),D(game dat
 import*as T from'three';import game,{DATA}from'../../proto/dolly-final.mjs';import*as K from'../engine/kit.js';
 import{C,m,live,aura as mkAura,flameTick,steamTick}from'./dolly/look.js';import{buildRoom,TOP}from'./dolly/room.js';import{makeDoll}from'./dolly/dolls.js';import{makeHostess}from'./dolly/hostess.js';import{makeRibbons}from'./dolly/ribbon.js';import{makeSnd,sfx,tone,noise}from'./dolly/snd.js';import{makeCam}from'./dolly/cam.js';import{makePartner}from'./dolly/partner.js';import{makeTray,flyIn}from'./dolly/items.js';import{STAGES}from'./dolly/stages.js';
 const COLLECT=game.collect||[],ORDER=game.stages.map(p=>p.id);
-export default{game,stage:{fov:56,bloom:[.22,.55,.96],exposure:.95,env:.2,near:.03,far:40},create({stage,hud,session,role,soft,send}){
+export default{game,stage:{fov:56,bloom:[.13,.5,1],exposure:.95,env:.2,near:.03,far:40},create({stage,hud,session,role,soft,send}){
  const st=stage,scene=st.scene,me=role==='A'?0:1,hs=me?-1:1,fast=/[?&#]fast=1/.test(location.href);scene.background=new T.Color('#1a0f18');scene.fog=new T.FogExp2('#2a1a26',.028);st.grade.ca.value=.0006;
  const frame=u=>{const g=new T.Group;g.position.set(u[0]*.8,TOP,u[1]*.8);g.rotation.y=Math.atan2(u[0],u[1]);scene.add(g);g.updateMatrixWorld(true);return g};const U=[[-.58,.815],[-.58,-.815]];
  const mine=frame(U[me]),theirs=frame(U[1-me]),table=new T.Group;table.position.y=TOP;scene.add(table);

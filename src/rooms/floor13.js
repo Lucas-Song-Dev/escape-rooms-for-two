@@ -1,6 +1,6 @@
 // Floor 13: shell. Player, partner, monster, portals, items, sound, and the switch from one stage to the next.
 import game from'../../proto/floor13-final.mjs';import{T,K,FONT,PAL,mats,shades}from'./floor13/look.js';import{createPlayer}from'./floor13/player.js';import{createPortal}from'./floor13/portal.js';import{createHub}from'./floor13/hub.js';import{createItems}from'./floor13/items.js';import{createSnd}from'./floor13/snd.js';import*as fig from'./floor13/figure.js';import STAGES from'./floor13/stages.js';
-export default{game,stage:{fov:68,bloom:[.42,.65,.92],exposure:1.4,env:.06,near:.04,far:70},create({stage,hud,session,role,soft,send}){
+export default{game,stage:{fov:68,bloom:[.26,.55,.97],exposure:1.4,env:.06,near:.04,far:70},create({stage,hud,session,role,soft,send}){
  let isSoft=!!soft,begun=false,showing=null,mod=null,switching=false,latest=null,live=false;const mods={},{scene}=stage;scene.background=new T.Color('#030203');scene.fog=new T.FogExp2('#070506',.085);Object.assign(stage.grade,{});stage.grade.grain.value=.055;stage.grade.vig.value=.85;stage.grade.sat.value=.86;stage.grade.ca.value=.0012;
  const ctx={game,stage,hud,session,role,oth:role==='A'?'B':'A',sgn:role==='A'?1:-1,T,K,FONT,PAL,mats,shades,portals:[],soft:()=>isSoft,quiet:false,STAGES,
   live:{x:0,z:role==='A'?-2.7:2.7,yaw:role==='A'?Math.PI:0,pitch:0,speed:0,torch:true,crouch:false,seen:false,at:-99,stage:'',raw:{}},

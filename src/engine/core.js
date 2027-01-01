@@ -6,6 +6,7 @@ import{UnrealBloomPass}from'three/addons/postprocessing/UnrealBloomPass.js';
 import{ShaderPass}from'three/addons/postprocessing/ShaderPass.js';
 import{OutputPass}from'three/addons/postprocessing/OutputPass.js';
 import{RoomEnvironment}from'three/addons/environments/RoomEnvironment.js';
+import{createInteract}from'./interact.js';
 const Grade={uniforms:{tDiffuse:{value:null},t:{value:0},grain:{value:.05},vig:{value:.9},tint:{value:new T.Color(1,1,1)},sat:{value:1},glitch:{value:0},fade:{value:0},ca:{value:.0008}},
  vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
  fragmentShader:`varying vec2 u;uniform sampler2D tDiffuse;uniform float t,grain,vig,sat,glitch,fade,ca;uniform vec3 tint;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
@@ -36,12 +37,13 @@ export function createStage(el,{fov=55,bloom=[.5,.6,.85],exposure=1,env=.35,near
  st.register=(obj,o)=>{const h={obj,...o};hot.push(h);obj.traverse(c=>c.userData.hot=h);return h};
  st.unregister=h=>{const i=hot.indexOf(h);if(i>=0)hot.splice(i,1);h.obj.traverse(c=>{if(c.userData.hot===h)c.userData.hot=null});if(over===h)over=null};
  st.hit=(ev)=>{ray.setFromCamera(center?new T.Vector2(0,0):m,camera);const hs=ray.intersectObjects(scene.children,true);for(const x of hs){let o=x.object,vis=true;for(let p=o;p;p=p.parent)if(!p.visible)vis=false;if(!vis||o.userData.ghost||o.isPoints||o.isLine||o.isSprite&&!o.userData.hot)continue;const h=o.userData.hot;if(h&&(h.enabled?.()??true)&&x.distance<(h.far??99))return{h,x};if(!o.material||o.material.opacity>.5||!o.material.transparent)return null}return null};
- st.useCenter=v=>center=v;st.onHover=null;
- st.tick(()=>{const x=st.hit();const h=x?.h||null;if(h!==over){over=h;r.domElement.style.cursor=h&&!center?(h.cursor||'pointer'):'';st.onHover?.(h?(typeof h.label==='function'?h.label():h.label):'',h)}});
+ st.useCenter=v=>center=v;Object.defineProperty(st,'centered',{get:()=>center});st.onHover=null;st.interact=createInteract(st);
+ st.tick(()=>{const x=st.hit();const h=x?.h||null;if(h!==over){over=h;st.interact.hover(h);r.domElement.style.cursor=h&&!center?(h.cursor||'pointer'):'';st.onHover?.(h?(typeof h.label==='function'?h.label():h.label):'',h)}});
  const setM=e=>{m.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2)};let down=null,drag=null;
- r.domElement.addEventListener('pointermove',e=>{setM(e);if(drag){drag.h.drag?.(e.movementX,e.movementY,e);return}st.onMove?.(e,down)});
+ r.domElement.addEventListener('pointermove',e=>{setM(e);if(!e.buttons&&!center){if(drag){drag.h.drop?.();drag=null}down=null}if(drag){drag.h.drag?.(e.movementX,e.movementY,e);return}st.onMove?.(e,down)});
  r.domElement.addEventListener('pointerdown',e=>{if(!center)setM(e);const x=st.hit();down={x:e.clientX,y:e.clientY,t:performance.now(),hit:x};if(x?.h.drag){drag={h:x.h};r.domElement.setPointerCapture?.(e.pointerId)}x?.h.down?.(x.x)});
- addEventListener('pointerup',e=>{const d=down;down=null;if(drag){drag.h.drop?.();drag=null}d?.hit?.h.up?.();if(!d)return;if(center||Math.hypot(e.clientX-d.x,e.clientY-d.y)<7){if(e.target!==r.domElement&&!center)return;if(d.hit)d.hit.h.on?.(d.hit.x);else st.onEmpty?.()}});
+ addEventListener('blur',()=>{if(drag){drag.h.drop?.();drag=null}down=null});st.pressed=()=>!!down;
+ addEventListener('pointerup',e=>{const d=down;down=null;if(drag){drag.h.drop?.();drag=null}d?.hit?.h.up?.();if(!d)return;if(center||Math.hypot(e.clientX-d.x,e.clientY-d.y)<7){if(e.target!==r.domElement&&!center)return;if(d.hit){if(st.interact.gate(d.hit))d.hit.h.on?.(d.hit.x)}else st.onEmpty?.()}});
  // Screen position of every usable object, for keyboard help and automated play
  st.list=()=>hot.filter(h=>h.enabled?.()??true).map(h=>{const b=new T.Box3().setFromObject(h.obj),c=b.getCenter(new T.Vector3),d=c.distanceTo(camera.position),p=c.clone().project(camera);return{label:typeof h.label==='function'?h.label():h.label,x:Math.round((p.x+1)/2*innerWidth),y:Math.round((1-p.y)/2*innerHeight),visible:p.z<1&&Math.abs(p.x)<1&&Math.abs(p.y)<1,d:+d.toFixed(2),drag:!!h.drag}});
  return st}
